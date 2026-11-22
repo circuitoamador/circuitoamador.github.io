@@ -27,7 +27,9 @@ jobs:
       - name: Preparar o app para /app/
         run: |
           mkdir -p _site
+          cp site/index.html _site/index.html
           cp -R app _site/app
+          python3 site/prepare.py _site/app
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
