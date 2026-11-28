@@ -1,6 +1,7 @@
 """Apply Web-only changes to the exported Expo files before publishing."""
 
 import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -8,19 +9,15 @@ from pathlib import Path
 app = Path(sys.argv[1])
 (entry,) = app.glob("_expo/static/js/web/entry-*.js")
 source = entry.read_bytes()
-for old, new in [
-    (
-        rb'Jogadores cadastrados \u2022 Futebol e Futsal',
-        rb'Jogadores cadastrados \u2022 Futebol, Futsal e Fut7',
-    ),
-    (
-        rb'["Vers\xe3o ",o.default.expoConfig?.version||"4.0.1"," \xb7 Futebol e Futsal"]',
-        rb'["Vers\xe3o do aplicativo: ",o.default.expoConfig?.version||"4.0.1"," \xb7 Futebol, Futsal e Fut7"]',
-    ),
-]:
-    if source.count(old) != 1:
-        raise ValueError(f"Expected one occurrence of {old!r} in {entry.name}")
-    source = source.replace(old, new)
+subtitle = rb"Jogadores cadastrados \u2022 Futebol e Futsal"
+source = source.replace(subtitle, subtitle.replace(b"Futebol e Futsal", b"Futebol, Futsal e Fut7"))
+
+version = rb'("Vers\\xe3o ",[^,]+\.expoConfig\?\.version\|\|"[^"]+"," \\xb7 )Futebol e Futsal"'
+source = re.sub(
+    version,
+    lambda match: match[1].replace(rb"Vers\xe3o ", rb"Vers\xe3o do aplicativo: ") + b'Futebol, Futsal e Fut7"',
+    source,
+)
 
 digest = hashlib.sha256(source).hexdigest()[:32]
 updated = entry.with_name(f"entry-{digest}.js")
