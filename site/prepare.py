@@ -19,6 +19,27 @@ source = re.sub(
     source,
 )
 
+# Corrige a lista de reservas no export que ainda usa somente o jogador que saiu.
+reserva_antiga = rb"""children:[ee.eventos.some(e=>e.jogador_id===a.jogador_id&&'entrada'===(0,x.papelSubstituicao)(e.tipo,e.observacao))?'\ud83d\udfe2 Entrou em campo':a.titular?'Titular':/FUTSAL/i.test(ee.esporte)?'Relacionado':'Reserva'," \xb7 ",ee.eventos.find(e=>e.jogador_id===a.jogador_id&&String(e.tipo).toUpperCase().includes('SUBSTITUICAO'))?.periodo||'\u2014']"""
+reserva_corrigida = rb"""children:(()=>{
+    const trocas = new Set();
+    for (const evento of ee.eventos) {
+        if (evento.equipeId !== t) continue;
+        const papel = x.papelSubstituicao(evento.tipo, evento.observacao);
+        if (!papel) continue;
+        const periodo = x.periodoDoEvento(evento.periodo) ?? evento.periodo?.trim();
+        const sufixo = periodo ? ' \xb7 ' + periodo : '';
+        if (evento.jogador_id === a.jogador_id) {
+            trocas.add((papel === 'entrada' ? 'Entrou em campo' : 'Saiu de campo') + sufixo);
+        }
+        if (papel === 'substitui\xe7\xe3o' && evento.jogador_relacionado_id === a.jogador_id) {
+            trocas.add('Entrou em campo' + sufixo);
+        }
+    }
+    return [...trocas].join(' / ') || (a.titular ? 'Titular' : /FUTSAL/i.test(ee.esporte) ? 'Relacionado' : 'Reserva');
+})()"""
+source = source.replace(reserva_antiga, reserva_corrigida, 1)
+
 digest = hashlib.sha256(source).hexdigest()[:32]
 updated = entry.with_name(f"entry-{digest}.js")
 updated.write_bytes(source)
