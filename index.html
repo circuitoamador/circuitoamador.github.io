@@ -1,56 +1,46 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Política de Privacidade do aplicativo Circuito Amador"><title>Política de Privacidade | Circuito Amador</title><style>:root{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#eaf2ff;background:#06142b}*{box-sizing:border-box}body{margin:0;line-height:1.7}header{background:#081d40 url('banner.png') center/cover no-repeat;min-height:230px;display:flex;align-items:end}header div{width:100%;padding:50px max(20px,calc((100vw - 850px)/2));background:linear-gradient(transparent,#06142b)}h1{font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0}header p{color:#ffcf24;font-weight:700;margin:8px 0}main{max-width:900px;margin:auto;padding:20px 24px 65px}article{background:#0d2445;border:1px solid #25486e;border-radius:20px;padding:clamp(20px,4vw,42px)}h2{color:#ffd12c;font-size:21px;margin-top:32px}p,li{color:#e2eaf6}a{color:#ffdb58}small,footer{color:#a8bcd4}.notice{border-left:4px solid #ffd12c;background:#183458;padding:14px 18px;border-radius:6px}footer{text-align:center;padding:24px}strong{color:#fff}@media(max-width:600px){header{min-height:180px}main{padding:10px 12px 40px}}</style></head><body><header><div><p>CIRCUITO AMADOR · ESPORTE AMADOR</p><h1>Política de Privacidade</h1></div></header><main><article>
-<p><strong>Última atualização:</strong> 27 de novembro de 2026<br><strong>Versão de referência do aplicativo:</strong> 4.1.1</p>
-<p>Esta Política de Privacidade explica quais informações são utilizadas pelo aplicativo <strong>Circuito Amador</strong>, voltado ao acompanhamento de resultados, jogos, classificações, equipes, atletas, votações e estatísticas de competições esportivas amadoras. O aplicativo oferece suporte a Futebol, Futsal, Fut7, X1 e X2, conforme as edições disponíveis. O projeto é divulgado por <strong>Simão Dias Zueiro (SDZO)</strong>.</p>
-<div class="notice"><strong>Importante:</strong> o Circuito Amador <strong>não disponibiliza documentos oficiais de identificação</strong> de atletas ou equipes, como RG, CPF, certidões ou documentos de registro. As informações esportivas apresentadas não têm valor de identificação oficial.</div>
-<h2>1. Quais informações aparecem no aplicativo?</h2>
-<p>O aplicativo exibe informações esportivas disponibilizadas e atualizadas pela organização das competições, tais como nome de atletas e equipes, número de camisa utilizado em cada partida, posição, fotos esportivas quando cadastradas, escalações, gols, cartões, suspensões, notas, resultados e classificações. <strong>Nomes e imagens de pessoas podem constituir dados pessoais</strong> mesmo quando relacionados a competições amadoras.</p>
-<p>Essas informações são inseridas ou administradas pela organização do evento; não é necessário que o torcedor envie documentos pessoais nem crie uma conta para consultar os resultados públicos.</p>
-<h2>2. Dados técnicos coletados pelo aplicativo</h2>
-<p>Para disponibilizar determinadas funcionalidades, o aplicativo pode tratar os seguintes dados técnicos:</p>
-<ul>
-<li><strong>Identificador da instalação:</strong> código gerado pelo aplicativo e guardado no dispositivo ou navegador. É usado na verificação de versões, no registro de votos e, quando o push está habilitado no aplicativo instalado, no vínculo com o cadastro de notificações.</li>
-<li><strong>Registros de versão e acesso:</strong> versão instalada, data/hora de acesso ou verificação e indicação de versão desatualizada, associados ao identificador da instalação.</li>
-<li><strong>Notificações:</strong> quando o usuário concede permissão no aplicativo instalado, token de notificação push e plataforma do aparelho, usados para encaminhar avisos. A versão Web não registra token de push.</li>
-<li><strong>Identificadores de serviços de notificação:</strong> os SDKs Firebase Cloud Messaging e Firebase Installations, integrados aos serviços de notificações, podem gerar e processar identificadores técnicos próprios da instalação e informações como versão do aplicativo.</li>
-<li><strong>Votação nas partidas:</strong> quando o usuário vota em uma enquete disponível, são registrados a partida, a opção escolhida, o identificador da instalação e a data do registro.</li>
-</ul>
-<p>Esses identificadores não exigem cadastro com nome, e-mail ou CPF, mas podem ser considerados dados pessoais ou dados relacionados ao usuário conforme o contexto.</p>
-<h2>3. Preferências e funcionamento das notificações</h2>
-<p>Quando você permite notificações, o aplicativo registra o token push e a plataforma do aparelho. As suas preferências de avisos, como tipos de eventos selecionados, filtros por modalidade e partidas ignoradas, ficam no aparelho e são sincronizadas com o Supabase para aplicar suas escolhas antes do envio. O tema visual, o registro local do voto e o cache de consultas ficam no dispositivo ou navegador para manter preferências e agilizar a exibição de informações. O voto também é enviado ao servidor quando a pessoa confirma sua escolha.</p>
-<p>Nas configurações do aplicativo, você pode ajustar os avisos de início do primeiro e do segundo tempo, intervalo, disputa de pênaltis, fim de jogo, gols, cartões amarelos e vermelhos e palpites certos. Há filtros para Futebol, Futsal e amistosos, além da opção de ignorar partidas específicas. Esses filtros regem os avisos configuráveis conforme as regras de cada tipo. O aviso de classificação para a próxima fase não tem um controle individual no aplicativo. Outros comunicados podem seguir regras próprias de envio. Você pode bloquear todas as notificações do Circuito Amador nas configurações do Android ou iOS.</p>
-<p>Para o aviso <strong>“Na mosca!”</strong>, o aplicativo associa o identificador da instalação usado na votação ao cadastro de push do aparelho. Quando uma partida é finalizada, o servidor compara o voto com o resultado e seleciona somente as instalações que acertaram e estão habilitadas para receber o aviso. Em partidas decididas nos pênaltis, vale o vencedor da disputa. Em partidas encerradas empatadas sem pênaltis, vale o voto em empate. A mensagem informa o confronto e que o palpite foi correto, podendo aparecer na tela bloqueada, dependendo das configurações do aparelho.</p>
-<h2>4. Para quais finalidades utilizamos os dados?</h2>
-<ul>
-<li>Exibir e manter atualizados jogos, resultados e estatísticas das modalidades disponíveis.</li>
-<li>Permitir votações esportivas, contabilizar escolhas e limitar participações repetidas por instalação.</li>
-<li>Verificar versões do aplicativo e apresentar avisos sobre atualizações.</li>
-<li>Enviar notificações sobre partidas, resultados, classificação, acertos em enquetes e comunicados, quando autorizadas no aparelho.</li>
-<li>Manter o funcionamento, a integridade operacional e a segurança do serviço.</li>
-<li>Analisar e atender pedidos de correção ou exercício de direitos relacionados a dados pessoais.</li>
-</ul>
-<p>A consulta pública às competições não exige criação de conta. <strong>Votar é opcional</strong>; já determinados registros técnicos de instalação e versão podem ocorrer automaticamente durante o uso do aplicativo. As notificações dependem da permissão do sistema operacional e podem ser desativadas pelo usuário nas configurações do aparelho.</p>
-<h2>5. Prestadores de serviços e transferências de dados</h2>
-<p>Utilizamos prestadores de tecnologia para operar o aplicativo, incluindo:</p>
-<ul>
-<li><strong>Supabase:</strong> armazenamento e consulta de dados esportivos, identificadores de instalação, registros de versão, votos, tokens de notificações, preferências sincronizadas e vínculo entre a instalação e o cadastro de push.</li>
-<li><strong>Expo Push Service:</strong> processamento dos tokens e das mensagens necessárias para encaminhar notificações aos serviços de entrega.</li>
-<li><strong>Google Firebase Cloud Messaging (FCM) e Firebase Installations:</strong> serviços Android usados para identificação técnica de instalações e entrega de notificações. No iOS, a entrega de push usa o Apple Push Notification service (APNs).</li>
-</ul>
-<p>Esses prestadores podem receber e processar dados técnicos necessários à execução de suas funções, conforme suas condições de serviço e privacidade. Dependendo da infraestrutura, determinados tratamentos podem ocorrer fora do Brasil, observadas as normas aplicáveis.</p>
-<p><strong>Não comercializamos dados pessoais de usuários</strong> e não identificamos utilização dos dados descritos nesta política para redes de anúncios comportamentais. O uso de prestadores operacionais não deve ser confundido com a venda de dados ou com divulgação pública de identificadores técnicos.</p>
-<h2>6. Segurança e tempo de armazenamento</h2>
-<p>As comunicações com os serviços de dados e notificações identificados utilizam conexões criptografadas em trânsito, como HTTPS/TLS. Adotamos cuidados de acesso e manutenção compatíveis com o funcionamento do serviço, mas nenhum sistema conectado à internet é absolutamente imune a riscos.</p>
-<p>Os registros técnicos e as informações esportivas podem permanecer armazenados pelo tempo necessário à operação do aplicativo, à integridade das competições e ao cumprimento de obrigações aplicáveis. Não há promessa de exclusão automática de todos os registros após 90 dias. Históricos esportivos podem ser mantidos quando houver fundamento legítimo e necessidade de preservação.</p>
-<p>Desinstalar o aplicativo ou apagar os dados locais remove informações da instalação local conforme o sistema ou navegador. Para pedir a exclusão de registros já enviados ao serviço, use o contato na seção 7. Desativar notificações no aparelho bloqueia a entrega e não apaga automaticamente o cadastro remoto de push.</p>
-<h2>7. Seus direitos, correção e solicitações de exclusão</h2>
-<p>Nos termos da legislação aplicável, inclusive a Lei Geral de Proteção de Dados Pessoais (LGPD), titulares podem solicitar esclarecimentos, acesso, correção, anonimização, bloqueio ou exclusão de dados, quando cabível.</p>
-<p>Para solicitar análise de algum dado, envie um e-mail para <a href="mailto:sdzo.producoes@gmail.com?subject=Circuito%20Amador%20-%20Privacidade%20e%20dados">sdzo.producoes@gmail.com</a>, indicando o tipo de solicitação e, se possível, a informação ou partida a que ela se refere. Caso o pedido envolva dados da instalação ou um voto, descreva a ocorrência e os elementos que permitam localizar o registro. Podemos solicitar informações adicionais estritamente necessárias para verificar a legitimidade do pedido, sem exigir documentos de identificação indiscriminadamente.</p>
-<p>Os pedidos serão avaliados conforme a possibilidade técnica de identificação do registro, os direitos das pessoas envolvidas e a necessidade de manter informações legitimamente relacionadas à integridade e ao histórico das competições. Se não for possível atender integralmente ao pedido, informaremos a justificativa cabível.</p>
-<h2>8. Crianças e adolescentes</h2>
-<p>O aplicativo tem natureza informativa e esportiva. Quando estatísticas ou imagens esportivas envolverem atletas menores de idade, sua divulgação e o atendimento a pedidos relacionados a esses dados deverão observar a legislação vigente e o melhor interesse da criança e do adolescente.</p>
-<h2>9. Atualizações desta política</h2>
-<p>Esta política poderá ser alterada para acompanhar novas funcionalidades, mudanças nos serviços utilizados ou exigências legais. A versão vigente estará sempre disponível nesta página.</p>
-<h2>10. Contato e referências</h2>
-<p><strong>Aplicativo:</strong> Circuito Amador<br><strong>Projeto responsável pela divulgação:</strong> Simão Dias Zueiro (SDZO)<br><strong>Contato para privacidade:</strong> <a href="mailto:sdzo.producoes@gmail.com">sdzo.producoes@gmail.com</a></p>
-<p>Informações complementares sobre os prestadores podem ser consultadas em suas páginas públicas: <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">Supabase</a>, <a href="https://expo.dev/privacy-explained" target="_blank" rel="noopener noreferrer">Expo</a> e <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Firebase</a>.</p>
-<p><small>Esta política descreve os mecanismos identificados na versão analisada do aplicativo e deve ser revista sempre que novas funções, permissões ou SDKs forem adicionados.</small></p></article></main><footer>© 2026 Circuito Amador · O seu app do esporte amador</footer></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b33">
+<meta name="description" content="Circuito Amador — acompanhe competições, partidas, equipes, atletas, artilharia, cartões e rankings do esporte amador.">
+<title>Circuito Amador | Esporte Amador</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:#06152a;color:#eef5ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#174a78 0,transparent 55%),#06152a}
+header{padding:22px max(22px,calc((100vw - 1080px)/2);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-weight:900;letter-spacing:.08em;color:#ffd33d}.nav{display:flex;gap:18px;flex-wrap:wrap}.nav a,.links a{color:#dceaff;text-decoration:none}
+main{max-width:1080px;margin:0 auto;padding:60px 22px 80px}.hero{text-align:center;padding:48px 0 56px}
+.eyebrow{color:#ffd33d;font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:12px}
+h1{font-size:clamp(38px,7vw,72px);line-height:1.02;margin:16px 0;color:white;letter-spacing:-.04em}
+.lead{max-width:680px;margin:0 auto;color:#b8cbe2;font-size:clamp(16px,2.4vw,20px);line-height:1.7}
+.actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-block;padding:14px 22px;border-radius:12px;font-weight:850;text-decoration:none;background:#ffd33d;color:#071b33}
+.btn.secondary{background:#122d4b;color:#eef5ff;border:1px solid #315274}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:24px}
+.card{padding:22px;border:1px solid #244568;background:#0b2340;border-radius:18px}
+.card h2{font-size:17px;margin:0 0 8px;color:#ffd33d}.card p{margin:0;color:#b8cbe2;line-height:1.55}
+footer{text-align:center;padding:28px;color:#90a8c4;border-top:1px solid #183653;font-size:13px}
+@media(max-width:620px){header{align-items:flex-start;flex-direction:column}.nav{gap:12px}main{padding-top:30px}}
+</style>
+</head>
+<body>
+<header><div class="brand">CIRCUITO AMADOR</div><nav class="nav"><a href="https://circuitoamador.github.io/app/">Aplicativo Web</a><a href="https://circuitoamador.github.io/circuito-amador-privacidade/">Privacidade</a></nav></header>
+<main>
+<section class="hero">
+<div class="eyebrow">Esporte amador · Simão Dias/SE</div>
+<h1>O esporte da nossa gente, em um só lugar.</h1>
+<p class="lead">Acompanhe competições, partidas, resultados, equipes, atletas, artilharia, cartões e rankings do Circuito Amador.</p>
+<div class="actions"><a class="btn" href="https://circuitoamador.github.io/app/">ACESSAR CIRCUITO AMADOR WEB</a><a class="btn secondary" href="https://circuitoamador.github.io/circuito-amador-privacidade/">Política de Privacidade</a></div>
+</section>
+<section class="grid">
+<article class="card"><h2>Competições</h2><p>Consulte campeonatos e suas fases, grupos e classificações.</p></article>
+<article class="card"><h2>Partidas</h2><p>Acompanhe confrontos, placares, eventos e resultados.</p></article>
+<article class="card"><h2>Atletas e equipes</h2><p>Veja elencos, históricos e informações esportivas.</p></article>
+<article class="card"><h2>Estatísticas</h2><p>Artilharia, cartões e rankings das competições.</p></article>
+</section>
+</main>
+<footer>© 2026 Circuito Amador · Esporte amador valorizado dentro e fora de campo.</footer>
+</body>
+</html>
