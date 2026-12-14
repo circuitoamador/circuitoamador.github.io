@@ -1,0 +1,24 @@
+name: Validar nova plataforma Web
+on:
+  push:
+    branches: [reconstrucao-web-independente]
+    paths:
+      - "web/**"
+      - ".github/workflows/web-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar sintaxe JavaScript
+        run: node --input-type=module --check < web/app.js
+      - name: Validar arquivos essenciais
+        run: |
+          test -s web/index.html
+          test -s web/styles.css
+          test -s web/app.js
+          ! grep -R -E 'service_role|sb_secret_' web/
