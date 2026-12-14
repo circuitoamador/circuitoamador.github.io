@@ -33,7 +33,7 @@ async function load(){
  state.athletes=state.athletes.map(a=>({...a,jogador_nome:state.names[a.jogador_id]||short(a.jogador_nome)}));
  state.loaded=true;connection(true,"Dados conectados");render();
 }
-function ordered(){return state.matches.slice().sort((a,b)=>live(a)!==live(b)?(live(a)?-1:1):final(a)!==final(b)?(final(a)?1:-1):((a.data_jogo||"9999")+(a.horario||"")).localeCompare((b.data_jogo||"9999")+(b.horario||"")));}
+function ordered(){return state.matches.slice().sort((a,b)=>{let al=live(a),bl=live(b);if(al!==bl)return al?-1:1;let af=final(a),bf=final(b);if(af!==bf)return af?1:-1;let ad=(a.data_jogo||"0000")+" "+(a.horario||"00:00"),bd=(b.data_jogo||"0000")+" "+(b.horario||"00:00");let byDate=ad.localeCompare(bd);if(byDate!==0)return af?-byDate:byDate;return af?Number(b.id||0)-Number(a.id||0):Number(a.id||0)-Number(b.id||0);});}
 function logo(t){return t&&t.escudo_url?'<img src="'+esc(t.escudo_url)+'" alt="" loading="lazy">':'<span class="team-logo"></span>';}
 function matchCard(m){
  let h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id),l=live(m),f=final(m);
