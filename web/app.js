@@ -25,7 +25,7 @@ async function load(){
  query(supabase.from("ranking_elo_classificacao").select("*").limit(500)),
  query(supabase.from("v_detalhes_suspensoes_app").select("*").limit(1000)),
  query(supabase.from("v_jogadores_nomes_exibicao").select("jogador_id,nome_exibicao").limit(1500)),
- query(supabase.from("eventos_partidas").select("id,partida_id,jogador_id,equipe_id,tipo,minuto,periodo,observacao").in("tipo",["CARTAO_AMARELO","CARTAO_VERMELHO","AMARELO","VERMELHO"]).limit(3000))
+ query(supabase.from("eventos_partidas").select("id,partida_id,jogador_id,equipe_id,tipo,minuto,periodo,observacao").in("tipo",["CARTAO_AMARELO","CARTAO_VERMELHO","AMARELO","VERMELHO","cartao_amarelo","cartao_vermelho","amarelo","vermelho"]).limit(3000))
  ]);
  [state.competitions,state.matches,state.teams,state.athletes,state.goals,state.standings,state.ranking,state.suspensions]=r;
  state.cards=r[9];
