@@ -73,3 +73,16 @@
 .poll-vote-control .primary{white-space:nowrap;padding:9px 12px}
 .poll-feedback{font-size:10px;color:var(--muted);margin:10px 0 0}
 @media(max-width:650px){.poll-grid{grid-template-columns:1fr}}
+
+
+.timeline-item{grid-template-columns:48px minmax(0,1fr) 34px 42px;align-items:center;gap:10px}
+.timeline-event-team{display:flex;flex-direction:column;gap:3px;min-width:0}
+.timeline-event-team strong{font-size:11px;overflow-wrap:anywhere}
+.timeline-event-team small,.timeline-event-period small{display:block;color:var(--muted);font-size:10px;margin:0}
+.timeline-event-icon{display:flex;align-items:center;justify-content:center;min-height:28px}
+.card-event-icon{display:block;width:15px;height:21px;border-radius:2px;border:1px solid #ffffff55;box-shadow:0 1px 3px #0005}
+.card-event-icon.yellow{background:#ffd52f}
+.card-event-icon.red{background:#e53945}
+.event-type-icon{font-size:9px;color:var(--muted);text-align:center;text-transform:capitalize}
+.timeline-event-period{text-align:right}
+@media(max-width:430px){.timeline-item{grid-template-columns:39px minmax(0,1fr) 28px 32px;gap:6px}.timeline-event-team strong{font-size:10px}.timeline-event-team small,.timeline-event-period small{font-size:9px}}
