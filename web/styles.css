@@ -364,3 +364,6 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--yellow);outline-off
 .app-match-sheet .team-rating-card,.app-match-sheet .roster-team{background:var(--surface2);border-color:var(--line)}
 @media(max-width:600px){.app-match-sheet{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}.app-match-hero{margin:16px 14px 0;padding:17px 12px 20px}.app-club img{width:54px;height:54px}.app-club b{font-size:.82rem}.app-center-score>strong{font-size:1.9rem}.app-tabs{padding-left:8px;padding-right:8px}.app-tabs button{padding:14px 12px 12px;font-size:.86rem}.app-tab-section .roster-grid{grid-template-columns:1fr}}
 @media(min-width:760px){.app-match-sheet{width:min(900px,calc(100vw - 40px));border-radius:20px}.app-match-topbar{border-radius:20px 20px 0 0}}
+
+.phase-match-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 8px;border-bottom:1px solid var(--line);font-size:.86rem}
+.phase-match-row b{white-space:nowrap}
