@@ -118,11 +118,53 @@ function teamMatchStats(rows,home,away){
  const fields=[["Posse de bola","posse_bola","%"],["Finalizações","finalizacoes",""],["No alvo","finalizacoes_no_alvo",""],["Defesas","defesas",""],["Escanteios","escanteios",""],["Faltas","faltas",""]];
  return '<div class="table-wrap"><table><thead><tr><th>Indicador</th><th>'+esc(home?home.nome:"Mandante")+'</th><th>'+esc(away?away.nome:"Visitante")+'</th></tr></thead><tbody>'+fields.map(([label,key,suffix])=>{const h=rows.find(x=>Number(x.equipe_id)===Number(home?.id)),a=rows.find(x=>Number(x.equipe_id)===Number(away?.id));if((h?.[key]==null)&&(a?.[key]==null))return "";return '<tr><td>'+label+'</td><td><b>'+(h?.[key]==null?"—":esc(h[key])+suffix)+'</b></td><td><b>'+(a?.[key]==null?"—":esc(a[key])+suffix)+'</b></td></tr>';}).join("")+'</tbody></table></div>';
 }
-function votesMarkup(rows,home,away){
- const total=rows.reduce((n,x)=>n+Number(x.total||0),0);
- if(!total)return empty("Ainda não há votos registrados nesta partida.");
- const order=["MANDANTE","EMPATE","VISITANTE"];
- return '<div class="vote-summary"><div class="vote-total"><strong>'+total+'</strong><span>votos registrados</span></div>'+order.map(key=>{const n=Number(rows.find(x=>String(x.escolha).toUpperCase()===key)?.total||0),pct=total?n/total*100:0,label=key==="MANDANTE"?(home?.nome||"Mandante"):key==="VISITANTE"?(away?.nome||"Visitante"):"Empate";return '<div class="vote-row"><div><b>'+esc(label)+'</b><span>'+n+' · '+pct.toFixed(1)+'%</span></div><div class="vote-track"><i style="width:'+pct+'%"></i></div></div>';}).join("")+'</div>';
+function voteInstallationId(){
+ let id=localStorage.getItem("ca-vote-installation");
+ if(!id){id="ca-web-"+(window.crypto?.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));localStorage.setItem("ca-vote-installation",id);}
+ return id;
+}
+function pollOptionLabel(key,value,home,away,roster){
+ if(key==="vencedor")return value==="MANDANTE"?(home?.nome||"Mandante"):value==="VISITANTE"?(away?.nome||"Visitante"):"Empate";
+ if(key==="ambas")return value==="SIM"?"Sim":"Não";
+ if(key==="primeiro")return value==="MANDANTE"?(home?.nome||"Mandante"):value==="VISITANTE"?(away?.nome||"Visitante"):"Nenhum gol";
+ const player=roster.find(x=>String(x.jogador_id)===String(value));
+ return player?playerName(player.jogador,player.jogador_id):"Atleta";
+}
+function pollCard(key,title,poll,options,home,away,roster,matchId){
+ if(!poll)return "";
+ const votes=poll.votos||{},total=Object.values(votes).reduce((n,x)=>n+Number(x||0),0);
+ const results=options.map(value=>{const n=Number(votes[value]||0),pct=total?n/total*100:0;return '<div class="vote-row"><div><b>'+esc(pollOptionLabel(key,value,home,away,roster))+'</b><span>'+n+' · '+pct.toFixed(1)+'%</span></div><div class="vote-track"><i style="width:'+pct+'%"></i></div></div>';}).join("");
+ let controls="";
+ if(poll.aberta&&!poll.meu_voto&&!poll.ip_ja_votou){
+  if(key==="fa"){
+   controls='<div class="poll-vote-control"><select class="control" id="fa-player-select"><option value="">Escolha um atleta</option>'+roster.map(x=>'<option value="'+esc(x.jogador_id)+'">'+esc(playerName(x.jogador,x.jogador_id))+' · '+esc((team(x.equipe_id)||{}).nome||"Equipe")+'</option>').join("")+'</select><button class="primary" data-action="vote-fa" data-id="'+matchId+'">Votar</button></div>';
+  }else{
+   controls='<div class="poll-vote-options">'+options.map(value=>'<button class="secondary" data-action="vote-match" data-id="'+matchId+'" data-value="'+key+'|'+value+'">'+esc(pollOptionLabel(key,value,home,away,roster))+'</button>').join("")+'</div>';
+  }
+ }else if(poll.meu_voto){
+  controls='<p class="poll-feedback">Seu voto: <b>'+esc(pollOptionLabel(key,poll.meu_voto,home,away,roster))+'</b></p>';
+ }else if(poll.ip_ja_votou){
+  controls='<p class="poll-feedback">Já existe um voto registrado nesta conexão.</p>';
+ }else{
+  controls='<p class="poll-feedback">Votação encerrada.</p>';
+ }
+ return '<article class="poll-card"><div class="poll-card-head"><strong>'+title+'</strong><span>'+total+' voto(s)</span></div>'+(total?'<div class="vote-summary">'+results+'</div>':'<p class="poll-feedback">Seja o primeiro a votar.</p>')+controls+'</article>';
+}
+function votesMarkup(polls,home,away,roster,matchId){
+ if(!polls||typeof polls!=="object")return empty("Votações indisponíveis no momento.");
+ return '<div class="poll-grid">'+
+ pollCard("vencedor","Quem vence a partida?",polls.vencedor,["MANDANTE","EMPATE","VISITANTE"],home,away,roster,matchId)+
+ pollCard("ambas","As duas equipes marcam?",polls.ambas,["SIM","NAO"],home,away,roster,matchId)+
+ pollCard("primeiro","Quem marca primeiro?",polls.primeiro,["MANDANTE","NENHUMA","VISITANTE"],home,away,roster,matchId)+
+ pollCard("fa","Craque da partida",polls.fa,[...new Set(roster.map(x=>String(x.jogador_id)))],home,away,roster,matchId)+
+ '</div>';
+}
+async function castMatchVote(matchId,poll,choice){
+ const response=await supabase.rpc("votar_enquete_partida",{p_partida_id:Number(matchId),p_enquete:poll,p_escolha:String(choice),p_instalacao:voteInstallationId()});
+ if(response.error){notify("Não foi possível registrar o voto: "+response.error.message);return;}
+ if(response.data!==true){notify("Votação encerrada ou já existe um voto registrado.");return;}
+ notify("Voto registrado com sucesso.");
+ await matchDetail(matchId);
 }
 async function matchDetail(id){
  let m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;
@@ -135,9 +177,9 @@ async function matchDetail(id){
   query(supabase.from("notas_jogadores_partidas_v4").select("partida_id,jogador_id,equipe_id,titular,entrou,participa,gols,amarelos,vermelhos,goleiro_confirmado,nota_real,nota_exibida").eq("partida_id",m.id)),
   query(supabase.from("notas_equipes_partidas_v4").select("partida_id,equipe_id,jogadores_pontuaram,nota_real,nota_exibida").eq("partida_id",m.id)),
   query(supabase.from("estatisticas_avancadas_partidas").select("partida_id,equipe_id,finalizacoes,finalizacoes_no_alvo,defesas,escanteios,faltas,posse_bola").eq("partida_id",m.id)),
-  query(supabase.rpc("api_votos_partida",{p_partida_id:Number(m.id)}))
+  query(supabase.rpc("enquetes_da_partida",{p_partida_id:Number(m.id),p_instalacao:voteInstallationId()}))
  ]);
- const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id),isFutsal=norm(modality(m)).includes("FUTSAL");
+ const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id),isFutsal=norm(modality(m)).includes("FUTSAL"),pollData=Array.isArray(votes)?votes[0]:votes;
  const ratingRows=playerNotes.filter(x=>x.participa===true||x.entrou===true||x.nota_exibida!=null||x.nota_real!=null||Number(x.gols||0)>0||Number(x.amarelos||0)>0||Number(x.vermelhos||0)>0);
  const eventMarkup=events.map(e=>'<div class="timeline-item"><time>'+esc(e.minuto!=null?e.minuto+"'":e.periodo_exibicao||"—")+'</time><div><strong>'+esc(e.jogador_nome?playerName(e.jogador_nome,e.jogador_id):e.descricao||e.tipo_evento||"Evento")+'</strong><small>'+esc(e.periodo_exibicao||e.periodo_original||"")+'</small></div></div>').join("")||empty("Nenhum evento cadastrado.");
  const teamRatingMarkup=teamNotes.length?'<div class="team-rating-grid">'+teamNotes.map(x=>{const t=team(x.equipe_id),n=x.nota_exibida!=null?x.nota_exibida:x.nota_real;return '<div class="team-rating-card"><span>'+esc(t?.nome||"Equipe")+'</span><strong>'+(n==null?"—":Number(n).toFixed(2))+'</strong><small>'+Number(x.jogadores_pontuaram||0)+' atletas avaliados</small></div>';}).join("")+'</div>':empty("Avaliações coletivas ainda não disponíveis.");
@@ -149,7 +191,7 @@ async function matchDetail(id){
  '<section class="detail-section">'+head("Estatísticas da partida","Números coletivos registrados para cada equipe.")+teamMatchStats(advanced,h,a)+'</section>'+
  '<section class="detail-section">'+head("Desempenho dos atletas","Participação, gols, cartões e notas calculadas.")+playerMatchStats(ratingRows)+'</section>'+
  '<section class="detail-section">'+head("Avaliação das equipes","Média das notas dos atletas que pontuaram.")+teamRatingMarkup+'</section>'+
- '<section class="detail-section">'+head("Votação da partida","Distribuição dos votos registrados.")+votesMarkup(votes,h,a)+'</section>'+
+ '<section class="detail-section">'+head("Votação da partida","Distribuição dos votos registrados.")+votesMarkup(pollData,h,a,roster,m.id)+'</section>'+
  '<section class="detail-section">'+head("Linha do tempo","Eventos registrados na súmula.")+'<div class="timeline-list">'+eventMarkup+'</div></section>'+
  (state.isAdmin?'<div class="form-actions"><button class="primary" data-action="event" data-id="'+m.id+'">Registrar evento</button><button class="secondary" data-action="edit-match" data-id="'+m.id+'">Editar partida</button></div>':"")+'</section></div>';
 }
@@ -189,7 +231,7 @@ function editAthlete(id){let a=state.athletes.find(x=>Number(x.jogador_id)===Num
 function editComp(id){let c=state.competitions.find(x=>Number(x.id)===Number(id))||null;formModal(c?"Editar competição":"Nova competição",[{name:"nome",label:"Nome",required:true,full:true},{name:"tipo_esporte",label:"Modalidade",options:["Futebol","Futsal","Fut7","X1"].map(x=>({value:x,label:x})),def:"Futebol"},{name:"formato_competicao",label:"Formato",full:true},{name:"logo_url",label:"URL do logotipo",full:true}],c,"campeonatos");}
 async function eventForm(id){let m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;let roster=state.athletes.filter(x=>Number(x.campeonato_id)===Number(m.campeonato_id));formModal("Registrar evento",[{name:"partida_id",label:"Partida",type:"number",def:m.id,required:true},{name:"equipe_id",label:"Equipe",options:[m.mandante_id,m.visitante_id].map(team).filter(Boolean).map(x=>({value:x.id,label:x.nome}))},{name:"jogador_id",label:"Atleta",options:roster.map(x=>({value:x.jogador_id,label:playerName(x.jogador_nome,x.jogador_id)}))},{name:"tipo",label:"Evento",options:["GOL","GOL_CONTRA","CARTAO_AMARELO","CARTAO_VERMELHO","SUBSTITUICAO"].map(x=>({value:x,label:x.replace(/_/g," ")}))},{name:"minuto",label:"Minuto",type:"number"},{name:"periodo",label:"Período",options:["1T","INT","2T","PENALTIS"].map(x=>({value:x,label:x}))},{name:"observacao",label:"Observação",full:true}],null,"eventos_partidas");}
 async function check(){let r=await supabase.auth.getSession();state.session=r.data.session;if(state.session){let a=await supabase.from("admins").select("id").eq("id",state.session.user.id).maybeSingle();state.isAdmin=!!a.data&&!a.error;}else state.isAdmin=false;}
-document.addEventListener("click",async e=>{let x=e.target.closest("[data-action]");if(!x)return;let a=x.dataset.action;if(a==="mod"){state.modality=x.dataset.value;render();}if(a==="filter"){state.filter=x.dataset.value;render();}if(a==="match")matchDetail(x.dataset.id);if(a==="close")$("#modal-root").innerHTML="";if(a==="tab"){state.adminTab=x.dataset.value;render();}if(a==="new-match"||a==="edit-match")editMatch(a==="new-match"?null:x.dataset.id);if(a==="new-team"||a==="edit-team")editTeam(a==="new-team"?null:x.dataset.id);if(a==="new-athlete"||a==="edit-athlete")editAthlete(a==="new-athlete"?null:x.dataset.id);if(a==="new-comp"||a==="edit-comp")editComp(a==="new-comp"?null:x.dataset.id);if(a==="new-champion"||a==="edit-champion")editChampion(a==="new-champion"?null:x.dataset.id);if(a==="delete-champion"){if(confirm("Excluir este registro de campeão?")){let r=await supabase.from("titulos_equipes").delete().eq("id",x.dataset.id);if(r.error)notify("Erro ao excluir: "+r.error.message);else{notify("Registro excluído.");await load();}}}if(a==="event")eventForm(x.dataset.id);if(a==="logout"){await supabase.auth.signOut();state.session=null;state.isAdmin=false;render();}});
+document.addEventListener("click",async e=>{let x=e.target.closest("[data-action]");if(!x)return;let a=x.dataset.action;if(a==="mod"){state.modality=x.dataset.value;render();}if(a==="filter"){state.filter=x.dataset.value;render();}if(a==="match")matchDetail(x.dataset.id);if(a==="close")$("#modal-root").innerHTML="";if(a==="tab"){state.adminTab=x.dataset.value;render();}if(a==="new-match"||a==="edit-match")editMatch(a==="new-match"?null:x.dataset.id);if(a==="new-team"||a==="edit-team")editTeam(a==="new-team"?null:x.dataset.id);if(a==="new-athlete"||a==="edit-athlete")editAthlete(a==="new-athlete"?null:x.dataset.id);if(a==="new-comp"||a==="edit-comp")editComp(a==="new-comp"?null:x.dataset.id);if(a==="new-champion"||a==="edit-champion")editChampion(a==="new-champion"?null:x.dataset.id);if(a==="delete-champion"){if(confirm("Excluir este registro de campeão?")){let r=await supabase.from("titulos_equipes").delete().eq("id",x.dataset.id);if(r.error)notify("Erro ao excluir: "+r.error.message);else{notify("Registro excluído.");await load();}}}if(a==="event")eventForm(x.dataset.id);if(a==="vote-match"){let parts=String(x.dataset.value||"").split("|");castMatchVote(x.dataset.id,parts[0],parts[1]);}if(a==="vote-fa"){let player=$("#fa-player-select")?.value;if(!player){notify("Selecione um atleta para votar.");return;}castMatchVote(x.dataset.id,"fa",player);}if(a==="logout"){await supabase.auth.signOut();state.session=null;state.isAdmin=false;render();}});
 document.addEventListener("input",e=>{if(e.target.id==="search"){state.search=e.target.value;let pos=e.target.selectionStart;render();let n=$("#search");if(n){n.focus();n.setSelectionRange(pos,pos);}}});
 document.addEventListener("submit",async e=>{if(e.target.id!=="login")return;e.preventDefault();let f=new FormData(e.target),r=await supabase.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(r.error){notify("Falha no login: "+r.error.message);return;}await check();if(!state.isAdmin){await supabase.auth.signOut();state.session=null;notify("Conta sem permissão administrativa.");}else notify("Acesso autorizado.");render();});
 window.addEventListener("hashchange",()=>{state.page=location.hash.slice(1)||"inicio";state.search="";render();});
