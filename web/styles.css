@@ -115,3 +115,33 @@
 .timeline-list .timeline-item.home-event .timeline-event-team{grid-column:2;grid-row:1;text-align:left;align-items:flex-start}
 .timeline-list .timeline-item.away-event .timeline-event-team{grid-column:4;grid-row:1;text-align:right;align-items:flex-end}
 @media(max-width:430px){.timeline-list .timeline-item{grid-template-columns:32px minmax(0,1fr) 30px minmax(0,1fr) 32px;gap:5px}.timeline-list .timeline-event-icon{width:30px}.timeline-list .timeline-event-team strong{font-size:9px}.timeline-list .timeline-player-in,.timeline-list .timeline-player-out{font-size:8px}}
+
+/* Linha do tempo em etapas: 1T, intervalo, 2T e encerramento */
+.timeline-stages{padding:14px}
+.timeline-phase{position:relative;text-align:center;padding:13px 8px 15px;border-bottom:1px solid var(--line)}
+.timeline-phase:last-child{border-bottom:0}
+.timeline-phase h3{margin:0 0 6px;font-size:12px;font-weight:950;letter-spacing:.08em;text-transform:uppercase;color:var(--yellow)}
+.timeline-phase-score{display:block;font-size:19px;font-weight:950;letter-spacing:.03em}
+.timeline-phase-events{display:grid;gap:7px;margin:11px auto 0;max-width:660px}
+.timeline-phase-event{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:center;gap:8px;min-height:34px}
+.timeline-phase-athlete{min-width:0;text-align:left;font-size:10px}
+.timeline-phase-event.away-event .timeline-phase-athlete{grid-column:3;text-align:right}
+.timeline-phase-event.home-event .timeline-phase-athlete{grid-column:1;text-align:right}
+.timeline-phase-icon{grid-column:2;grid-row:1;display:flex;justify-content:center;align-items:center;min-height:30px}
+.timeline-phase-event time{grid-column:1;grid-row:1;justify-self:start;color:var(--muted);font-size:9px}
+.timeline-phase-event.away-event time{grid-column:3;justify-self:end}
+.timeline-phase-event.home-event time{grid-column:1;justify-self:start}
+.timeline-phase-athlete small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.timeline-phase-empty{margin:8px 0 0;color:var(--muted);font-size:9px}
+.penalty-kicks{display:grid;gap:5px;max-width:440px;margin:12px auto 0}
+.penalty-kick{display:grid;grid-template-columns:1fr 34px 28px;align-items:center;gap:8px;font-size:10px}
+.penalty-kick.home-event .penalty-player{text-align:right}
+.penalty-kick.away-event .penalty-player{grid-column:3;grid-row:1;text-align:left}
+.penalty-kick.away-event .penalty-result{grid-column:2;grid-row:1}
+.penalty-result{font-size:20px;font-weight:950;line-height:1}
+.penalty-result.converted{color:var(--green)}
+.penalty-result.missed{color:#ef626d}
+.penalty-kick small{color:var(--muted);font-size:9px}
+.penalty-kick.away-event small{grid-column:1;grid-row:1;text-align:right}
+.final-phase h3{color:var(--text)}
+@media(max-width:430px){.timeline-stages{padding:8px}.timeline-phase{padding:11px 3px}.timeline-phase-event{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:4px}.timeline-phase-athlete{font-size:9px}.timeline-phase-event time{font-size:8px}.penalty-kick{grid-template-columns:1fr 30px 22px;gap:5px}}
