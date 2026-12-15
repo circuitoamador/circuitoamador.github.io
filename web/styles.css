@@ -375,3 +375,30 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--yellow);outline-off
  .app-match-sheet{width:min(900px,calc(100vw - 40px));border-radius:20px}
  .app-match-topbar{border-radius:20px 20px 0 0}
 }
+
+
+/* Ajustes finais para reproduzir a navegação móvel do aplicativo. */
+.app-match-sheet{overscroll-behavior:contain;scroll-behavior:smooth}
+.app-match-topbar{transition:height .18s ease,opacity .18s ease}
+.app-compact-score{position:sticky;top:0;z-index:22;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:5px 12px;background:#191d22;border-bottom:1px solid #30353c}
+.app-compact-score img{width:30px;height:30px;object-fit:contain}
+.app-compact-score>b{font-size:1.12rem;white-space:nowrap}
+.app-compact-score>strong{font-size:.72rem;color:#ef6574;white-space:nowrap}
+.app-compact-score .close-button{position:absolute;left:10px;top:4px;border:0;background:transparent;color:#fff;font-size:2rem}
+.app-match-sheet.is-scrolled .app-match-topbar{display:none}
+.app-match-sheet.is-scrolled .app-compact-score{display:flex}
+.app-match-sheet.is-scrolled .app-tabs{top:54px}
+.app-tabs a.active{border-bottom-color:#f2cf27;color:#fff}
+.app-match-sheet .app-match-content{min-height:200px}
+.app-match-sheet .app-tab-section{scroll-margin-top:112px}
+.app-match-sheet .app-details-panel>.app-advance,
+.app-match-sheet .app-details-panel>.app-team-performance{scroll-margin-top:112px}
+@media(max-width:600px){
+ .app-match-sheet{width:100vw;height:100dvh;max-height:100dvh}
+ .app-match-sheet .app-match-content{padding-left:14px;padding-right:14px}
+ .app-match-sheet .app-detail-card,.app-match-sheet .app-events-card,.app-match-sheet .penalty-summary{border-radius:18px}
+ .app-match-sheet .app-tabs{padding-left:8px;padding-right:8px}
+ .app-match-sheet .app-tabs a{padding-left:12px;padding-right:12px}
+ .app-match-sheet .app-match-hero{border-radius:21px}
+ .app-match-sheet .match-info-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
