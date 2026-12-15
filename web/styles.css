@@ -93,3 +93,16 @@
 .timeline-item.away-event .timeline-event-icon{grid-column:3;grid-row:1}
 .timeline-item.away-event .timeline-event-team{grid-column:4;grid-row:1;text-align:right;align-items:flex-end}
 @media(max-width:430px){.timeline-item.away-event{grid-template-columns:39px 32px 28px minmax(0,1fr)}}
+
+/* Linha do tempo: ícones de eventos e substituições */
+.timeline-event-players{display:grid;gap:4px;margin-top:5px}
+.timeline-player-in,.timeline-player-out{font-size:10px;line-height:1.35}
+.timeline-player-in b{color:#25c779;font-size:9px;letter-spacing:.04em}
+.timeline-player-in span{color:#fff}
+.timeline-player-out b{color:#ef626d;font-size:9px;letter-spacing:.04em}
+.timeline-player-out span{color:#aeb8c5;font-size:9px}
+.timeline-symbol{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;font-size:21px;line-height:1}
+.timeline-symbol.goal{filter:drop-shadow(0 1px 2px #0008)}
+.timeline-symbol.own-goal{color:#f04452;filter:grayscale(1) sepia(1) saturate(8) hue-rotate(310deg)}
+.timeline-symbol.substitution{font-size:26px;font-weight:900;color:var(--blue)}
+.timeline-event-icon{align-self:center}
