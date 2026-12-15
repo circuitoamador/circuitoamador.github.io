@@ -59,3 +59,17 @@
  .team-rating-grid{grid-template-columns:1fr 1fr}
 }
 @media(max-width:390px){.roster-list{grid-template-columns:1fr}.team-rating-grid{grid-template-columns:1fr}}
+
+
+.poll-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.poll-card{padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.poll-card-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:11px}
+.poll-card-head strong{font-size:11px}
+.poll-card-head span{font-size:9px;color:var(--muted);white-space:nowrap}
+.poll-vote-options{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.poll-vote-options .secondary{padding:8px 10px;font-size:9px}
+.poll-vote-control{display:flex;gap:7px;margin-top:11px}
+.poll-vote-control .control{min-width:0;flex:1;font-size:10px;padding:9px}
+.poll-vote-control .primary{white-space:nowrap;padding:9px 12px}
+.poll-feedback{font-size:10px;color:var(--muted);margin:10px 0 0}
+@media(max-width:650px){.poll-grid{grid-template-columns:1fr}}
