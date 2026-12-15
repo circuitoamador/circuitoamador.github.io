@@ -265,3 +265,19 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--yellow);outline-off
 .table-wrap{border-radius:14px}
 @media(max-width:760px){.menu-group{padding-bottom:7px}.menu-group+.menu-group{padding-top:7px}.nav .menu-group a{min-height:44px}.head{align-items:flex-start;flex-direction:column}.toolbar{width:100%}.filter-row,.filters{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 8px;max-width:100%;scrollbar-width:thin}.filter-row>* ,.filters>*{flex:none}}
 @media(min-width:761px){.nav{padding:14px}.menu-group{gap:4px}.menu-group a{font-size:.84rem}}
+
+
+/* Ficha da partida inspirada na navegação por abas do aplicativo */
+.match-detail-modal{width:min(980px,calc(100vw - 20px));max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
+.match-detail-modal>.modal-head{position:sticky;top:-14px;z-index:9;background:var(--surface);padding:10px 0;border-bottom:1px solid var(--line)}
+.match-detail-tabs{position:sticky;top:54px;z-index:8;display:flex;gap:7px;overflow-x:auto;padding:10px 0;margin:0 0 8px;background:var(--surface);border-bottom:1px solid var(--line);scrollbar-width:thin}
+.match-detail-tabs a{flex:none;padding:9px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--muted);font-size:.7rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.match-detail-tabs a:hover,.match-detail-tabs a:focus{background:var(--yellow);border-color:var(--yellow);color:#142033}
+.match-detail-modal .detail-section{scroll-margin-top:112px;margin-top:18px;padding:16px;background:var(--surface2);border:1px solid var(--line);border-radius:14px}
+.match-detail-modal .detail-section>.head{padding-bottom:11px;margin-bottom:13px;border-bottom:1px solid var(--line)}
+.match-detail-modal .detail-section>.head h2{font-size:1rem}
+.match-detail-modal .match-meta{margin:12px 2px 4px}
+.match-detail-modal .match-detail-score{margin-top:12px}
+.match-detail-modal .timeline-list,.match-detail-modal .roster-team,.match-detail-modal .team-rating-card,.match-detail-modal .poll-card{background:var(--surface);border:1px solid var(--line);border-radius:11px}
+.match-detail-modal .table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:11px}
+@media(max-width:650px){.match-detail-modal{width:calc(100vw - 10px);max-height:96dvh;padding:12px}.match-detail-modal>.modal-head{top:-12px}.match-detail-tabs{top:51px;gap:6px}.match-detail-tabs a{padding:8px 11px;font-size:.66rem}.match-detail-modal .detail-section{margin-top:13px;padding:12px}.match-detail-modal .detail-section>.head{display:block}.match-detail-modal .match-detail-score{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);gap:5px}.match-detail-modal .club-name{font-size:.7rem;overflow-wrap:anywhere}}
