@@ -145,3 +145,18 @@
 .penalty-kick.away-event small{grid-column:1;grid-row:1;text-align:right}
 .final-phase h3{color:var(--text)}
 @media(max-width:430px){.timeline-stages{padding:8px}.timeline-phase{padding:11px 3px}.timeline-phase-event{grid-template-columns:25px minmax(0,1fr) 30px minmax(0,1fr);gap:4px}.timeline-phase-athlete{font-size:9px}.timeline-phase-event time{font-size:8px}.penalty-kick{grid-template-columns:1fr 30px 22px;gap:5px}}
+
+
+/* Melhor legibilidade dos nomes na linha do tempo */
+.timeline-phase-athlete{font-size:12px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
+.timeline-phase-athlete small{font-size:10px}
+.timeline-player-in,.timeline-player-out{font-size:12px;line-height:1.4}
+.timeline-player-in b,.timeline-player-out b{font-size:10px}
+.penalty-kick{font-size:12px}
+@media(max-width:430px){
+  .timeline-phase-athlete{font-size:11px;line-height:1.35}
+  .timeline-phase-athlete small{font-size:10px}
+  .timeline-player-in,.timeline-player-out{font-size:11px}
+  .timeline-player-in b,.timeline-player-out b{font-size:10px}
+  .penalty-kick{font-size:11px}
+}
