@@ -179,6 +179,8 @@ async function matchDetail(id){
   query(supabase.from("estatisticas_avancadas_partidas").select("partida_id,equipe_id,finalizacoes,finalizacoes_no_alvo,defesas,escanteios,faltas,posse_bola").eq("partida_id",m.id)),
   query(supabase.rpc("enquetes_da_partida",{p_partida_id:Number(m.id),p_instalacao:voteInstallationId()}))
  ]);
+ const noteIds=[...new Set(playerNotes.map(x=>Number(x.jogador_id)).filter(Boolean))],missingNames=noteIds.filter(id=>!state.names[id]);
+ if(missingNames.length){const extraNames=await query(supabase.from("v_jogadores_nomes_exibicao").select("jogador_id,nome_exibicao").in("jogador_id",missingNames));extraNames.forEach(x=>state.names[x.jogador_id]=x.nome_exibicao);}
  const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id),isFutsal=norm(modality(m)).includes("FUTSAL"),pollData=Array.isArray(votes)?votes[0]:votes;
  const ratingRows=playerNotes.filter(x=>x.participa===true||x.entrou===true||x.nota_exibida!=null||x.nota_real!=null||Number(x.gols||0)>0||Number(x.amarelos||0)>0||Number(x.vermelhos||0)>0);
  const eventMarkup=events.map(e=>'<div class="timeline-item"><time>'+esc(e.minuto!=null?e.minuto+"'":e.periodo_exibicao||"—")+'</time><div><strong>'+esc(e.jogador_nome?playerName(e.jogador_nome,e.jogador_id):e.descricao||e.tipo_evento||"Evento")+'</strong><small>'+esc(e.periodo_exibicao||e.periodo_original||"")+'</small></div></div>').join("")||empty("Nenhum evento cadastrado.");
