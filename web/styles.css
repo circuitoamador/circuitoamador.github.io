@@ -194,3 +194,10 @@ img,svg,video{max-width:100%}
 .timeline-phase-athlete .timeline-player-in b{font-size:clamp(.76rem,.82rem + .08vw,.92rem)!important;font-weight:950!important}
 .timeline-phase-athlete .timeline-player-out span,.timeline-phase-athlete .timeline-player-out b{color:#aeb8c5!important;font-size:clamp(.68rem,.74rem + .08vw,.82rem)!important;font-weight:600!important;line-height:1.35}
 @media(max-width:760px){.timeline-phase-athlete>small,.timeline-phase-athlete .timeline-player-in span{font-size:clamp(.88rem,3.1vw,1.02rem)!important;font-weight:800!important}.timeline-phase-athlete .timeline-player-out span,.timeline-phase-athlete .timeline-player-out b{font-size:clamp(.66rem,2.2vw,.78rem)!important;font-weight:600!important}}
+
+
+/* Disputa de pênaltis: quando não há identificação do cobrador, exibir somente o resultado da cobrança. */
+.penalty-kick.no-player{grid-template-columns:1fr 34px 1fr;min-height:28px}
+.penalty-kick.no-player .penalty-result{grid-column:2;grid-row:1;text-align:center}
+.penalty-loser-label{margin:10px 0 0;text-align:center;color:var(--muted);font-size:.8rem}
+.penalty-loser-label strong{color:var(--text);font-weight:800}
