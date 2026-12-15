@@ -171,14 +171,15 @@ async function matchDetail(id){
  let m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;
  const request=++modalRequest,root=$("#modal-root");
  root.innerHTML='<div class="backdrop"><section class="modal match-detail-modal"><div class="modal-head"><h2>Carregando ficha da partida…</h2><button class="close-button" data-action="close">×</button></div><div class="loading-screen"><div class="loader"></div><p>Buscando escalações, estatísticas, avaliações e votos.</p></div></section></div>';
- const [events,prediction,roster,playerNotes,teamNotes,advanced,votes]=await Promise.all([
+ const [events,prediction,roster,playerNotes,teamNotes,advanced,votes,penalties]=await Promise.all([
   query(supabase.from("v_linha_tempo_partidas_v2").select("*").eq("partida_id",m.id).order("ordem_relativa")),
   getPrediction(m),
   query(supabase.from("v_relacionados_partidas_app").select("id,partida_id,equipe_id,jogador_id,jogador,numero_camisa,modalidade,tipo_relacao,titular,is_goleiro,tipo_goleiro,identificacao_posicao,posicao_campinho").eq("partida_id",m.id)),
   query(supabase.from("notas_jogadores_partidas_v4").select("partida_id,jogador_id,equipe_id,titular,entrou,participa,gols,amarelos,vermelhos,goleiro_confirmado,nota_real,nota_exibida").eq("partida_id",m.id)),
   query(supabase.from("notas_equipes_partidas_v4").select("partida_id,equipe_id,jogadores_pontuaram,nota_real,nota_exibida").eq("partida_id",m.id)),
   query(supabase.from("estatisticas_avancadas_partidas").select("partida_id,equipe_id,finalizacoes,finalizacoes_no_alvo,defesas,escanteios,faltas,posse_bola").eq("partida_id",m.id)),
-  query(supabase.rpc("enquetes_da_partida",{p_partida_id:Number(m.id),p_instalacao:voteInstallationId()}))
+  query(supabase.rpc("enquetes_da_partida",{p_partida_id:Number(m.id),p_instalacao:voteInstallationId()})),
+  query(supabase.from("cobrancas_penaltis").select("id,partida_id,equipe_id,ordem,convertida,jogador_id").eq("partida_id",m.id).order("ordem"))
  ]);
  if(request!==modalRequest)return;
  const noteIds=[...new Set(playerNotes.map(x=>Number(x.jogador_id)).filter(Boolean))],missingNames=noteIds.filter(id=>!state.names[id]);
@@ -186,24 +187,51 @@ async function matchDetail(id){
  if(request!==modalRequest)return;
  const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id),isFutsal=norm(modality(m)).includes("FUTSAL"),pollData=Array.isArray(votes)?votes[0]:votes;
  const ratingRows=playerNotes.filter(x=>x.participa===true||x.entrou===true||x.nota_exibida!=null||x.nota_real!=null||Number(x.gols||0)>0||Number(x.amarelos||0)>0||Number(x.vermelhos||0)>0);
-  const eventMarkup=events.map(e=>{
-   const kind=norm(e.tipo_evento||"");
-   const yellow=kind.includes("AMARELO"),red=kind.includes("VERMELHO")||kind==="VERMELHO";
-   const isOwnGoal=kind.includes("GOL_CONTRA")||kind.includes("CONTRA");
-   const isGoal=kind==="GOL"||kind.includes("GOL_")||isOwnGoal;
-   const isSub=kind.includes("SUBSTITU");
-   const t=team(e.equipe_id);
-   const athlete=e.envolvido&&e.envolvido!=="Atleta não identificado"?playerName(e.envolvido,e.jogador_id):"Atleta não identificado";
-   const entrant=e.jogador_entrada?short(e.jogador_entrada):"Atleta não identificado";
-   const icon=yellow?'<span class="card-event-icon yellow" aria-label="Cartão amarelo" title="Cartão amarelo"></span>':red?'<span class="card-event-icon red" aria-label="Cartão vermelho" title="Cartão vermelho"></span>':isOwnGoal?'<span class="timeline-symbol own-goal" aria-label="Gol contra" title="Gol contra">⚽</span>':isGoal?'<span class="timeline-symbol goal" aria-label="Gol" title="Gol">⚽</span>':isSub?'<span class="timeline-symbol substitution" aria-label="Substituição" title="Substituição">⇄</span>':'<span class="event-type-icon">'+esc(String(e.tipo_evento||"Evento").replace(/_/g," "))+'</span>';
-   const players=isSub?'<div class="timeline-event-players"><div class="timeline-player-in"><b>ENTRA:</b> <span>'+esc(entrant)+'</span></div><div class="timeline-player-out"><b>SAI:</b> <span>'+esc(athlete)+'</span></div></div>':'<small>'+esc(athlete)+'</small>';
-   const away=String(e.equipe_id)===String(m.visitante_id);
-   return '<div class="timeline-item '+(yellow||red?"card-timeline-item ":"")+(away?"away-event":"home-event")+'"><time>'+esc(e.minuto!=null?e.minuto+"’":e.periodo_exibicao||"—")+'</time><div class="timeline-event-team"><strong>'+esc(t?.nome||"Equipe não identificada")+'</strong>'+players+'</div><div class="timeline-event-icon">'+icon+'</div><div class="timeline-event-period"><small>'+esc(e.periodo_exibicao||e.periodo_original||"")+'</small></div></div>';
-  }).join("")||empty("Nenhum evento cadastrado."); const teamRatingMarkup=teamNotes.length?'<div class="team-rating-grid">'+teamNotes.map(x=>{const t=team(x.equipe_id),n=x.nota_exibida!=null?x.nota_exibida:x.nota_real;return '<div class="team-rating-card"><span>'+esc(t?.nome||"Equipe")+'</span><strong>'+(n==null?"—":Number(n).toFixed(2))+'</strong><small>'+Number(x.jogadores_pontuaram||0)+' atletas avaliados</small></div>';}).join("")+'</div>':empty("Avaliações coletivas ainda não disponíveis.");
+  const phaseEvents=(phase)=>events.filter(e=>{const p=norm(e.periodo_original||e.periodo_exibicao||"");return p===phase;});
+  const scoreText=(h,a)=>String(h)+" x "+String(a);
+  const goalsFor=(phase,teamId)=>{
+   let total=0;
+   events.filter(e=>{const p=norm(e.periodo_original||e.periodo_exibicao||"");return (phase==="2T"?p==="1T"||p==="2T":p==="1T");}).forEach(e=>{
+    const k=norm(e.tipo_evento||"");if(!(k==="GOL"||k.includes("GOL_")||k.includes("CONTRA")))return;
+    let scoringTeam=Number(e.equipe_id);if(k.includes("CONTRA"))scoringTeam=scoringTeam===Number(m.mandante_id)?Number(m.visitante_id):Number(m.mandante_id);
+    if(scoringTeam===Number(teamId))total++;
+   });return total;
+  };
+  const scoreForPhase=(phase)=>{
+   if(phase==="INT"&&m.placar_intervalo_mandante!=null&&m.placar_intervalo_visitante!=null)return scoreText(m.placar_intervalo_mandante,m.placar_intervalo_visitante);
+   if(phase==="2T"&&m.placar_tempo_normal_mandante!=null&&m.placar_tempo_normal_visitante!=null)return scoreText(m.placar_tempo_normal_mandante,m.placar_tempo_normal_visitante);
+   return scoreText(goalsFor(phase,m.mandante_id),goalsFor(phase,m.visitante_id));
+  };
+  const eventIcon=e=>{
+   const k=norm(e.tipo_evento||"");
+   if(k.includes("AMARELO"))return '<span class="card-event-icon yellow" title="Cartão amarelo"></span>';
+   if(k.includes("VERMELHO"))return '<span class="card-event-icon red" title="Cartão vermelho"></span>';
+   if(k.includes("CONTRA"))return '<span class="timeline-symbol own-goal" title="Gol contra">⚽</span>';
+   if(k==="GOL"||k.includes("GOL_"))return '<span class="timeline-symbol goal" title="Gol">⚽</span>';
+   if(k.includes("SUBSTITU"))return '<span class="timeline-symbol substitution" title="Substituição">⇄</span>';
+   return '<span class="event-type-icon">'+esc(String(e.tipo_evento||"Evento").replace(/_/g," "))+'</span>';
+  };
+  const phaseMarkup=(phase,label,score,rows)=>{
+   const content=rows.map(e=>{
+    const away=Number(e.equipe_id)===Number(m.visitante_id);
+    const athlete=e.envolvido&&e.envolvido!=="Atleta não identificado"?playerName(e.envolvido,e.jogador_id):"Atleta não identificado";
+    const isSub=norm(e.tipo_evento||"").includes("SUBSTITU");
+    const names=isSub?'<div class="timeline-event-players"><div class="timeline-player-in"><b>ENTRA:</b> <span>'+esc(e.jogador_entrada?short(e.jogador_entrada):"Não identificado")+'</span></div><div class="timeline-player-out"><b>SAI:</b> <span>'+esc(athlete)+'</span></div></div>':'<small>'+esc(athlete)+'</small>';
+    return '<div class="timeline-phase-event '+(away?"away-event":"home-event")+'"><div class="timeline-phase-athlete">'+names+'</div><div class="timeline-phase-icon">'+eventIcon(e)+'</div><time>'+(e.minuto!=null?esc(e.minuto)+"’":"")+'</time></div>';
+   }).join("");
+   return '<section class="timeline-phase"><h3>'+label+'</h3><strong class="timeline-phase-score">'+score+'</strong>'+(content?'<div class="timeline-phase-events">'+content+'</div>':'<div class="timeline-phase-empty">—</div>')+'</section>';
+  };
+  const hasPenalties=m.penaltis_mandante!=null||m.penaltis_visitante!=null;
+  const phases=phaseMarkup("1T","1T",scoreForPhase("1T"),phaseEvents("1T"))+
+   phaseMarkup("INT","Intervalo",scoreForPhase("INT"),phaseEvents("INT"))+
+   phaseMarkup("2T","2T",scoreForPhase("2T"),phaseEvents("2T"));
+  const penaltyMarkup=hasPenalties?'<section class="timeline-phase penalty-phase"><h3>Disputa de Pênaltis</h3><strong class="timeline-phase-score">'+scoreText(m.penaltis_mandante??0,m.penaltis_visitante??0)+'</strong>'+(penalties.length?'<div class="penalty-kicks">'+penalties.map(p=>'<div class="penalty-kick '+(Number(p.equipe_id)===Number(m.visitante_id)?"away-event":"home-event")+'"><span class="penalty-player">'+esc(p.jogador_id?playerName(state.names[p.jogador_id]||"Atleta",p.jogador_id):"")+'</span><span class="penalty-result '+(p.convertida?"converted":"missed")+'">'+(p.convertida?"⚽":"✕")+'</span><small>'+esc(p.ordem)+'</small></div>').join("")+'</div>':'<p class="timeline-phase-empty">Placar das penalidades registrado; as cobranças individuais ainda não estão cadastradas.</p>')+'</section>':'';
+  const timelineMarkup=phases+penaltyMarkup+(hasPenalties?'<section class="timeline-phase final-phase"><h3>Finalizado</h3><strong class="timeline-phase-score">'+scoreText(m.gols_mandante??0,m.gols_visitante??0)+'</strong></section>':'<section class="timeline-phase final-phase"><h3>Finalizado</h3></section>');
+ const teamRatingMarkup=teamNotes.length?'<div class="team-rating-grid">'+teamNotes.map(x=>{const t=team(x.equipe_id),n=x.nota_exibida!=null?x.nota_exibida:x.nota_real;return '<div class="team-rating-card"><span>'+esc(t?.nome||"Equipe")+'</span><strong>'+(n==null?"—":Number(n).toFixed(2))+'</strong><small>'+Number(x.jogadores_pontuaram||0)+' atletas avaliados</small></div>';}).join("")+'</div>':empty("Avaliações coletivas ainda não disponíveis.");
  root.innerHTML='<div class="backdrop"><section class="modal match-detail-modal"><div class="modal-head"><div><div class="eyebrow">'+esc(c?c.nome:modality(m))+'</div><h2>Jogo '+esc(m.numero_jogo||"—")+' · '+esc(m.fase_texto||"Partida")+'</h2></div><button class="close-button" data-action="close">×</button></div>'+
  '<div class="match-detail-score"><div class="club">'+logo(h)+'<span class="club-name">'+esc(h?h.nome:m.mandante_referencia||"A definir")+'</span></div><div class="score">'+esc(m.gols_mandante==null?"–":m.gols_mandante)+' : '+esc(m.gols_visitante==null?"–":m.gols_visitante)+'<small>'+esc(m.status||"Agendada")+'</small></div><div class="club away">'+logo(a)+'<span class="club-name">'+esc(a?a.nome:m.visitante_referencia||"A definir")+'</span></div></div>'+
  '<p class="subtitle match-meta">'+date(m.data_jogo)+' · '+time(m.horario)+' · '+esc(m.local||"Local a definir")+'</p>'+
- '<section class="detail-section">'+head("Probabilidades estimadas","Projeção estatística para esta partida.")+predictionCard(prediction)+'</section>'+ (live(m)||final(m)?'<section class="detail-section">'+head("Linha do tempo","Eventos registrados na súmula.")+'<div class="timeline-list">'+eventMarkup+'</div></section>':"")+
+ '<section class="detail-section">'+head("Probabilidades estimadas","Projeção estatística para esta partida.")+predictionCard(prediction)+'</section>'+ (live(m)||final(m)?'<section class="detail-section">'+head("Linha do tempo","Eventos organizados por etapa da partida.")+'<div class="timeline-list timeline-stages">'+timelineMarkup+'</div></section>':"")+
  '<section class="detail-section">'+head("Escalações e relacionados",isFutsal?"Atletas relacionados para a partida.":"Titulares e reservas registrados na súmula.")+'<div class="roster-grid">'+rosterTeamMarkup(roster,m.mandante_id,h?.nome||"Mandante",isFutsal)+rosterTeamMarkup(roster,m.visitante_id,a?.nome||"Visitante",isFutsal)+'</div></section>'+
  '<section class="detail-section">'+head("Estatísticas da partida","Números coletivos registrados para cada equipe.")+teamMatchStats(advanced,h,a)+'</section>'+
  '<section class="detail-section">'+head("Desempenho dos atletas","Participação, gols, cartões e notas calculadas.")+playerMatchStats(ratingRows)+'</section>'+
