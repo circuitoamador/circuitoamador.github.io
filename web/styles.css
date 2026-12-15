@@ -15,3 +15,47 @@
 .prediction-bar i:nth-child(1){background:var(--green)}
 .prediction-bar i:nth-child(2){background:var(--yellow)}
 .prediction-bar i:nth-child(3){background:var(--blue)}
+
+
+/* Ficha completa da partida — plataforma web independente */
+.match-detail-modal{width:min(960px,100%);max-height:92vh;padding:20px}
+.match-detail-score{display:grid;grid-template-columns:1fr 100px 1fr;align-items:center;gap:12px;padding:18px;background:var(--surface2);border:1px solid var(--line);border-radius:14px}
+.match-detail-score .score{font-size:30px}
+.match-meta{margin:10px 2px 18px}
+.detail-section{margin-top:24px}
+.detail-section>.head{margin:0 0 12px}
+.detail-section>.prediction-panel{margin:0}
+.roster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.roster-team h3{font-size:14px;margin:0 0 14px}
+.roster-group+.roster-group{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.roster-group h4{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--yellow);margin:0 0 9px}
+.roster-group h4 span{color:var(--muted);font-size:10px}
+.roster-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.roster-player{display:flex;align-items:center;gap:8px;padding:8px;background:var(--surface2);border:1px solid var(--line);border-radius:9px;min-width:0}
+.roster-number{width:27px;height:27px;display:grid;place-items:center;flex:none;border-radius:7px;background:var(--surface3);color:var(--yellow);font-size:10px;font-weight:950}
+.roster-player b{display:block;font-size:10px;overflow-wrap:anywhere}
+.roster-player small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.team-rating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.team-rating-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:11px}
+.team-rating-card span{font-size:11px;font-weight:850}
+.team-rating-card strong{grid-row:span 2;color:var(--yellow);font-size:23px}
+.team-rating-card small{color:var(--muted);font-size:9px}
+.vote-summary{display:grid;gap:12px}
+.vote-total{display:flex;align-items:baseline;gap:8px}
+.vote-total strong{font-size:24px;color:var(--yellow)}
+.vote-total span{font-size:10px;color:var(--muted)}
+.vote-row>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:10px;margin-bottom:6px}
+.vote-row>div:first-child span{color:var(--muted);font-variant-numeric:tabular-nums}
+.vote-track{height:8px;overflow:hidden;border-radius:99px;background:var(--surface3)}
+.vote-track i{display:block;height:100%;border-radius:99px;background:var(--green)}
+.timeline-list{padding:0 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.timeline-list .timeline-item:last-child{border-bottom:0}
+@media(max-width:650px){
+ .match-detail-modal{padding:14px}
+ .match-detail-score{grid-template-columns:1fr 70px 1fr;gap:5px;padding:12px 8px}
+ .match-detail-score .score{font-size:23px}
+ .roster-grid{grid-template-columns:1fr}
+ .roster-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .team-rating-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:390px){.roster-list{grid-template-columns:1fr}.team-rating-grid{grid-template-columns:1fr}}
