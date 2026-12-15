@@ -91,11 +91,67 @@ function predictionCard(p){
  const composition=p.composicao_x?'<small>Composição '+esc(p.modalidade)+': '+esc(p.composicao_x.jogadores_linha)+' jogador(es) de linha + '+esc(p.composicao_x.goleiros)+' goleiro(s)</small>':"";
  return '<section class="prediction-panel"><div class="prediction-head"><div><strong>Probabilidades estimadas</strong><small>Estimativa estatística; não representa garantia de resultado.</small></div><span class="prediction-confidence">Confiança '+confidenceLabel+' · '+confidence.toFixed(0)+'%</span></div><div class="prediction-values"><div><b>'+home.toFixed(1)+'%</b><small>Vitória mandante</small></div><div><b>'+draw.toFixed(1)+'%</b><small>Empate</small></div><div><b>'+away.toFixed(1)+'%</b><small>Vitória visitante</small></div></div><div class="prediction-bar"><i style="width:'+home+'%"></i><i style="width:'+draw+'%"></i><i style="width:'+away+'%"></i></div>'+composition+(p.usa_futebol_auxiliar?'<small>Histórico do Futebol utilizado como referência auxiliar para esta previsão de Fut7.</small>':"")+'</section>';
 }
+function voteLabel(value){
+ const labels={MANDANTE:"Vitória do mandante",EMPATE:"Empate",VISITANTE:"Vitória do visitante"};
+ return labels[String(value||"").toUpperCase()]||String(value||"Voto");
+}
+function playerMatchStats(rows){
+ if(!rows.length)return empty("Estatísticas individuais ainda não disponíveis.");
+ return '<div class="table-wrap"><table><thead><tr><th>Atleta</th><th>Participação</th><th>Gols</th><th>CA</th><th>CV</th><th>Nota</th></tr></thead><tbody>'+
+ rows.map(x=>{
+  const note=x.nota_exibida!=null?x.nota_exibida:x.nota_real;
+  const played=x.participa===true?"Participou":x.entrou===true?"Entrou":x.titular===false?"Não entrou":"Relacionado";
+  return '<tr><td><b>'+esc(playerName(state.names[x.jogador_id]||"Atleta",x.jogador_id))+'</b>'+(x.goleiro_confirmado?' <span class="badge">Goleiro</span>':"")+'</td><td>'+played+'</td><td>'+Number(x.gols||0)+'</td><td>'+Number(x.amarelos||0)+'</td><td>'+Number(x.vermelhos||0)+'</td><td><b>'+(note==null?"—":Number(note).toFixed(1))+'</b></td></tr>';
+ }).join("")+'</tbody></table></div>';
+}
+function rosterTeamMarkup(rows,teamId,teamName,isFutsal){
+ const teamRows=rows.filter(x=>Number(x.equipe_id)===Number(teamId));
+ if(!teamRows.length)return '<section class="panel"><h3>'+esc(teamName)+'</h3>'+empty("Relação de atletas não cadastrada para esta partida.")+'</section>';
+ const groups=isFutsal?[["Relacionados",teamRows]]:[
+  ["Titulares",teamRows.filter(x=>x.titular===true||String(x.tipo_relacao||"").toUpperCase()==="TITULAR")],
+  ["Reservas",teamRows.filter(x=>x.titular===false||String(x.tipo_relacao||"").toUpperCase()==="RESERVA")]
+ ];
+ return '<section class="panel roster-team"><h3>'+esc(teamName)+'</h3>'+groups.filter(g=>g[1].length).map(g=>'<div class="roster-group"><h4>'+g[0]+' <span>'+g[1].length+'</span></h4><div class="roster-list">'+g[1].sort((a,b)=>Number(a.numero_camisa||999)-Number(b.numero_camisa||999)).map(x=>'<div class="roster-player"><span class="roster-number">'+esc(x.numero_camisa==null?"—":x.numero_camisa)+'</span><span><b>'+esc(playerName(x.jogador,x.jogador_id))+'</b><small>'+(x.is_goleiro?"Goleiro":esc(x.identificacao_posicao||x.tipo_relacao||"Atleta"))+'</small></span></div>').join("")+'</div></div>').join("")+'</section>';
+}
+function teamMatchStats(rows,home,away){
+ if(!rows.length)return empty("Estatísticas coletivas não cadastradas para esta partida.");
+ const fields=[["Posse de bola","posse_bola","%"],["Finalizações","finalizacoes",""],["No alvo","finalizacoes_no_alvo",""],["Defesas","defesas",""],["Escanteios","escanteios",""],["Faltas","faltas",""]];
+ return '<div class="table-wrap"><table><thead><tr><th>Indicador</th><th>'+esc(home?home.nome:"Mandante")+'</th><th>'+esc(away?away.nome:"Visitante")+'</th></tr></thead><tbody>'+fields.map(([label,key,suffix])=>{const h=rows.find(x=>Number(x.equipe_id)===Number(home?.id)),a=rows.find(x=>Number(x.equipe_id)===Number(away?.id));if((h?.[key]==null)&&(a?.[key]==null))return "";return '<tr><td>'+label+'</td><td><b>'+(h?.[key]==null?"—":esc(h[key])+suffix)+'</b></td><td><b>'+(a?.[key]==null?"—":esc(a[key])+suffix)+'</b></td></tr>';}).join("")+'</tbody></table></div>';
+}
+function votesMarkup(rows,home,away){
+ const total=rows.reduce((n,x)=>n+Number(x.total||0),0);
+ if(!total)return empty("Ainda não há votos registrados nesta partida.");
+ const order=["MANDANTE","EMPATE","VISITANTE"];
+ return '<div class="vote-summary"><div class="vote-total"><strong>'+total+'</strong><span>votos registrados</span></div>'+order.map(key=>{const n=Number(rows.find(x=>String(x.escolha).toUpperCase()===key)?.total||0),pct=total?n/total*100:0,label=key==="MANDANTE"?(home?.nome||"Mandante"):key==="VISITANTE"?(away?.nome||"Visitante"):"Empate";return '<div class="vote-row"><div><b>'+esc(label)+'</b><span>'+n+' · '+pct.toFixed(1)+'%</span></div><div class="vote-track"><i style="width:'+pct+'%"></i></div></div>';}).join("")+'</div>';
+}
 async function matchDetail(id){
  let m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;
- let [events,prediction]=await Promise.all([query(supabase.from("v_linha_tempo_partidas_v2").select("*").eq("partida_id",m.id).order("ordem_relativa")),getPrediction(m)]);
- let h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id);
- $("#modal-root").innerHTML='<div class="backdrop" data-action="close"><section class="modal" onclick="event.stopPropagation()"><div class="modal-head"><h2>'+esc(c?c.nome:"Partida")+' · Jogo '+esc(m.numero_jogo||"—")+'</h2><button class="close-button" data-action="close">×</button></div><div class="match-body" style="background:var(--surface2);border-radius:12px"><div class="club">'+logo(h)+'<span class="club-name">'+esc(h?h.nome:m.mandante_referencia||"A definir")+'</span></div><div class="score">'+esc(m.gols_mandante==null?"–":m.gols_mandante)+' : '+esc(m.gols_visitante==null?"–":m.gols_visitante)+'<small>'+esc(m.status||"Agendada")+'</small></div><div class="club away">'+logo(a)+'<span class="club-name">'+esc(a?a.nome:m.visitante_referencia||"A definir")+'</span></div></div><p class="subtitle">'+esc(m.fase_texto||"")+' · '+date(m.data_jogo)+' · '+time(m.horario)+' · '+esc(m.local||"Local a definir")+'</p>'+predictionCard(prediction)+head("Linha do tempo","Eventos registrados na súmula")+'<div class="timeline-item">'+(events.map(e=>'<div class="timeline-item"><time>'+esc(e.minuto!=null?e.minuto+"'":e.periodo_exibicao||"—")+'</time><div><strong>'+esc(e.jogador_nome?playerName(e.jogador_nome,e.jogador_id):e.descricao||e.tipo_evento||"Evento")+'</strong><small>'+esc(e.periodo_exibicao||e.periodo_original||"")+'</small></div></div>').join("")||empty("Nenhum evento cadastrado."))+'</div>'+(state.isAdmin?'<div class="form-actions"><button class="primary" data-action="event" data-id="'+m.id+'">Registrar evento</button><button class="secondary" data-action="edit-match" data-id="'+m.id+'">Editar partida</button></div>':"")+'</section></div>';
+ const root=$("#modal-root");
+ root.innerHTML='<div class="backdrop"><section class="modal match-detail-modal"><div class="modal-head"><h2>Carregando ficha da partida…</h2><button class="close-button" data-action="close">×</button></div><div class="loading-screen"><div class="loader"></div><p>Buscando escalações, estatísticas, avaliações e votos.</p></div></section></div>';
+ const [events,prediction,roster,playerNotes,teamNotes,advanced,votes]=await Promise.all([
+  query(supabase.from("v_linha_tempo_partidas_v2").select("*").eq("partida_id",m.id).order("ordem_relativa")),
+  getPrediction(m),
+  query(supabase.from("v_relacionados_partidas_app").select("id,partida_id,equipe_id,jogador_id,jogador,numero_camisa,modalidade,tipo_relacao,titular,is_goleiro,tipo_goleiro,identificacao_posicao,posicao_campinho").eq("partida_id",m.id)),
+  query(supabase.from("notas_jogadores_partidas_v4").select("partida_id,jogador_id,equipe_id,titular,entrou,participa,gols,amarelos,vermelhos,goleiro_confirmado,nota_real,nota_exibida").eq("partida_id",m.id)),
+  query(supabase.from("notas_equipes_partidas_v4").select("partida_id,equipe_id,jogadores_pontuaram,nota_real,nota_exibida").eq("partida_id",m.id)),
+  query(supabase.from("estatisticas_avancadas_partidas").select("partida_id,equipe_id,finalizacoes,finalizacoes_no_alvo,defesas,escanteios,faltas,posse_bola").eq("partida_id",m.id)),
+  query(supabase.rpc("api_votos_partida",{p_partida_id:Number(m.id)}))
+ ]);
+ const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id),isFutsal=norm(modality(m)).includes("FUTSAL");
+ const ratingRows=playerNotes.filter(x=>x.participa===true||x.entrou===true||x.nota_exibida!=null||x.nota_real!=null||Number(x.gols||0)>0||Number(x.amarelos||0)>0||Number(x.vermelhos||0)>0);
+ const eventMarkup=events.map(e=>'<div class="timeline-item"><time>'+esc(e.minuto!=null?e.minuto+"'":e.periodo_exibicao||"—")+'</time><div><strong>'+esc(e.jogador_nome?playerName(e.jogador_nome,e.jogador_id):e.descricao||e.tipo_evento||"Evento")+'</strong><small>'+esc(e.periodo_exibicao||e.periodo_original||"")+'</small></div></div>').join("")||empty("Nenhum evento cadastrado.");
+ const teamRatingMarkup=teamNotes.length?'<div class="team-rating-grid">'+teamNotes.map(x=>{const t=team(x.equipe_id),n=x.nota_exibida!=null?x.nota_exibida:x.nota_real;return '<div class="team-rating-card"><span>'+esc(t?.nome||"Equipe")+'</span><strong>'+(n==null?"—":Number(n).toFixed(2))+'</strong><small>'+Number(x.jogadores_pontuaram||0)+' atletas avaliados</small></div>';}).join("")+'</div>':empty("Avaliações coletivas ainda não disponíveis.");
+ root.innerHTML='<div class="backdrop" data-action="close"><section class="modal match-detail-modal" onclick="event.stopPropagation()"><div class="modal-head"><div><div class="eyebrow">'+esc(c?c.nome:modality(m))+'</div><h2>Jogo '+esc(m.numero_jogo||"—")+' · '+esc(m.fase_texto||"Partida")+'</h2></div><button class="close-button" data-action="close">×</button></div>'+
+ '<div class="match-detail-score"><div class="club">'+logo(h)+'<span class="club-name">'+esc(h?h.nome:m.mandante_referencia||"A definir")+'</span></div><div class="score">'+esc(m.gols_mandante==null?"–":m.gols_mandante)+' : '+esc(m.gols_visitante==null?"–":m.gols_visitante)+'<small>'+esc(m.status||"Agendada")+'</small></div><div class="club away">'+logo(a)+'<span class="club-name">'+esc(a?a.nome:m.visitante_referencia||"A definir")+'</span></div></div>'+
+ '<p class="subtitle match-meta">'+date(m.data_jogo)+' · '+time(m.horario)+' · '+esc(m.local||"Local a definir")+'</p>'+
+ '<section class="detail-section">'+head("Probabilidades estimadas","Projeção estatística para esta partida.")+predictionCard(prediction)+'</section>'+
+ '<section class="detail-section">'+head("Escalações e relacionados",isFutsal?"Atletas relacionados para a partida.":"Titulares e reservas registrados na súmula.")+'<div class="roster-grid">'+rosterTeamMarkup(roster,m.mandante_id,h?.nome||"Mandante",isFutsal)+rosterTeamMarkup(roster,m.visitante_id,a?.nome||"Visitante",isFutsal)+'</div></section>'+
+ '<section class="detail-section">'+head("Estatísticas da partida","Números coletivos registrados para cada equipe.")+teamMatchStats(advanced,h,a)+'</section>'+
+ '<section class="detail-section">'+head("Desempenho dos atletas","Participação, gols, cartões e notas calculadas.")+playerMatchStats(ratingRows)+'</section>'+
+ '<section class="detail-section">'+head("Avaliação das equipes","Média das notas dos atletas que pontuaram.")+teamRatingMarkup+'</section>'+
+ '<section class="detail-section">'+head("Votação da partida","Distribuição dos votos registrados.")+votesMarkup(votes,h,a)+'</section>'+
+ '<section class="detail-section">'+head("Linha do tempo","Eventos registrados na súmula.")+'<div class="timeline-list">'+eventMarkup+'</div></section>'+
+ (state.isAdmin?'<div class="form-actions"><button class="primary" data-action="event" data-id="'+m.id+'">Registrar evento</button><button class="secondary" data-action="edit-match" data-id="'+m.id+'">Editar partida</button></div>':"")+'</section></div>';
 }
 function login(){return '<section class="panel" style="max-width:470px;margin:35px auto"><div class="eyebrow">Acesso restrito</div><h1 class="page-title" style="margin:10px 0">Painel administrativo</h1><p class="subtitle" style="margin-bottom:18px">Entre com sua conta administrativa cadastrada no Supabase.</p><form id="login" class="form-grid"><div class="field full"><label>E-mail</label><input class="control" name="email" type="email" autocomplete="username" required></div><div class="field full"><label>Senha</label><input class="control" name="password" type="password" autocomplete="current-password" required></div><div class="field full"><button class="primary">Entrar no painel</button></div></form><p class="subtitle">Sua senha não é armazenada pelo site.</p></section>';}
 function championsAdmin(){
