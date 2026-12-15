@@ -238,3 +238,6 @@ img,svg,video{max-width:100%}
  .topbar{padding-left:max(32px,calc((100vw - 1240px)/2));padding-right:max(32px,calc((100vw - 1240px)/2))}
  .nav{right:max(32px,calc((100vw - 1240px)/2))}
 }
+
+/* A home pública segue a hierarquia visual da referência: destaque e resultados, sem bloco de indicadores. */
+#app>.stats{display:none!important}
