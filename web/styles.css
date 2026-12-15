@@ -86,3 +86,10 @@
 .event-type-icon{font-size:9px;color:var(--muted);text-align:center;text-transform:capitalize}
 .timeline-event-period{text-align:right}
 @media(max-width:430px){.timeline-item{grid-template-columns:39px minmax(0,1fr) 28px 32px;gap:6px}.timeline-event-team strong{font-size:10px}.timeline-event-team small,.timeline-event-period small{font-size:9px}}
+
+/* Linha do tempo: visitante alinhado à direita */
+.timeline-item.away-event{grid-template-columns:48px 42px 34px minmax(0,1fr)}
+.timeline-item.away-event .timeline-event-period{grid-column:2;grid-row:1;text-align:left}
+.timeline-item.away-event .timeline-event-icon{grid-column:3;grid-row:1}
+.timeline-item.away-event .timeline-event-team{grid-column:4;grid-row:1;text-align:right;align-items:flex-end}
+@media(max-width:430px){.timeline-item.away-event{grid-template-columns:39px 32px 28px minmax(0,1fr)}}
