@@ -13,29 +13,43 @@ const comp=id=>state.competitions.find(x=>Number(x.id)===Number(id)),team=id=>st
 const modality=m=>m.modalidade||(comp(m.campeonato_id)||{}).tipo_esporte||"Futebol";
 let modalRequest=0;
 const notify=s=>{let t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600);};
-async function query(q){let r=await q;if(r.error){console.warn(r.error.message);return [];}return r.data||[];}
-function connection(ok,msg){let e=$("#connection");if(!e)return;e.classList.toggle("offline",!ok);e.innerHTML="<i></i>"+esc(msg);}
-async function load(){
- connection(true,"Atualizando");
- let r=await Promise.all([
- query(supabase.from("campeonatos").select("id,nome,tipo_esporte,formato_competicao,logo_url,edicao_id").eq("ambiente_teste",false).order("id",{ascending:false})),
- query(supabase.from("partidas").select("*").order("data_jogo",{ascending:false}).limit(400)),
- query(supabase.from("equipes").select("id,nome,escudo_url,cidade,comunidade_povoado,ativo").order("nome")),
- query(supabase.from("v_atletas_por_competicao").select("inscricao_id,jogador_id,jogador_nome,foto_url,posicao,campeonato_id,campeonato_nome,modalidade,equipe_id,equipe_nome,numero_camisa,inscricao_ativa").eq("inscricao_ativa",true).limit(1500)),
- query(supabase.from("v_gols_atribuidos").select("jogador_id,jogador_nome,jogador_foto_url,equipe_id,equipe_nome,tipo").limit(3000)),
- query(supabase.from("v_classificacao_fases_ao_vivo").select("*").limit(1500)),
- query(supabase.from("ranking_elo_classificacao").select("*").limit(500)),
- query(supabase.from("v_detalhes_suspensoes_app").select("*").limit(1000)),
- query(supabase.from("v_jogadores_nomes_exibicao").select("jogador_id,nome_exibicao").limit(1500)),
- query(supabase.from("eventos_partidas").select("id,partida_id,jogador_id,equipe_id,tipo,minuto,periodo,observacao").in("tipo",["CARTAO_AMARELO","CARTAO_VERMELHO","AMARELO","VERMELHO","cartao_amarelo","cartao_vermelho","amarelo","vermelho"]).limit(3000)),
- query(supabase.from("titulos_equipes").select("id,equipe_id,titulo,ano,modalidade,torneio_nome,torneio_abreviacao,equipe:equipes(id,nome,escudo_url)").order("ano",{ascending:false}).order("id",{ascending:false}))
- ]);
- [state.competitions,state.matches,state.teams,state.athletes,state.goals,state.standings,state.ranking,state.suspensions]=r;
- state.cards=r[9];state.champions=r[10];
- state.names={};r[8].forEach(x=>state.names[x.jogador_id]=x.nome_exibicao);
- 
- state.loaded=true;connection(true,"Dados conectados");render();
+async function query(q){
+ let timer;
+ try{
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Tempo limite excedido ao consultar o banco de dados (18s).")),18000);});
+  const r=await Promise.race([q,timeout]);
+  if(r.error){console.warn("Supabase:",r.error.message);return [];}
+  return r.data||[];
+ }catch(e){console.error("Falha na consulta Supabase:",e);throw e;}
+ finally{clearTimeout(timer);}
 }
+async function load(){
+ connection(true,"Conectando ao banco");
+ const core=await Promise.all([
+  query(supabase.from("campeonatos").select("id,nome,tipo_esporte,formato_competicao,logo_url,edicao_id").eq("ambiente_teste",false).order("id",{ascending:false})),
+  query(supabase.from("partidas").select("*").order("data_jogo",{ascending:false}).limit(400)),
+  query(supabase.from("equipes").select("id,nome,escudo_url,cidade,comunidade_povoado,ativo").order("nome"))
+ ]);
+ [state.competitions,state.matches,state.teams]=core;
+ state.loaded=true;
+ connection(true,"Banco conectado");
+ render();
+ const extra=await Promise.all([
+  query(supabase.from("v_atletas_por_competicao").select("inscricao_id,jogador_id,jogador_nome,foto_url,posicao,campeonato_id,campeonato_nome,modalidade,equipe_id,equipe_nome,numero_camisa,inscricao_ativa").eq("inscricao_ativa",true).limit(1500)),
+  query(supabase.from("v_gols_atribuidos").select("jogador_id,jogador_nome,jogador_foto_url,equipe_id,equipe_nome,tipo").limit(3000)),
+  query(supabase.from("v_classificacao_fases_ao_vivo").select("*").limit(1500)),
+  query(supabase.from("ranking_elo_classificacao").select("*").limit(500)),
+  query(supabase.from("v_detalhes_suspensoes_app").select("*").limit(1000)),
+  query(supabase.from("v_jogadores_nomes_exibicao").select("jogador_id,nome_exibicao").limit(1500)),
+  query(supabase.from("eventos_partidas").select("id,partida_id,jogador_id,equipe_id,tipo,minuto,periodo,observacao").in("tipo",["CARTAO_AMARELO","CARTAO_VERMELHO","AMARELO","VERMELHO","cartao_amarelo","cartao_vermelho","amarelo","vermelho"]).limit(3000)),
+  query(supabase.from("titulos_equipes").select("id,equipe_id,titulo,ano,modalidade,torneio_nome,torneio_abreviacao,equipe:equipes(id,nome,escudo_url)").order("ano",{ascending:false}).order("id",{ascending:false}))
+ ]);
+ [state.athletes,state.goals,state.standings,state.ranking,state.suspensions]=extra;
+ state.names={};extra[5].forEach(x=>state.names[x.jogador_id]=x.nome_exibicao);
+ state.cards=extra[6];state.champions=extra[7];
+ render();
+}
+
 function ordered(){return state.matches.slice().sort((a,b)=>{let al=live(a),bl=live(b);if(al!==bl)return al?-1:1;let af=final(a),bf=final(b);if(af!==bf)return af?1:-1;let ad=(a.data_jogo||"0000")+" "+(a.horario||"00:00"),bd=(b.data_jogo||"0000")+" "+(b.horario||"00:00");let byDate=ad.localeCompare(bd);if(byDate!==0)return af?-byDate:byDate;return af?Number(b.id||0)-Number(a.id||0):Number(a.id||0)-Number(b.id||0);});}
 function logo(t){return t&&t.escudo_url?'<img src="'+esc(t.escudo_url)+'" alt="" loading="lazy">':'<span class="team-logo"></span>';}
 function matchCard(m){
@@ -246,7 +260,7 @@ function editAthlete(id){let a=state.athletes.find(x=>Number(x.jogador_id)===Num
 function editComp(id){let c=state.competitions.find(x=>Number(x.id)===Number(id))||null;formModal(c?"Editar competição":"Nova competição",[{name:"nome",label:"Nome",required:true,full:true},{name:"tipo_esporte",label:"Modalidade",options:["Futebol","Futsal","Fut7","X1"].map(x=>({value:x,label:x})),def:"Futebol"},{name:"formato_competicao",label:"Formato",full:true},{name:"logo_url",label:"URL do logotipo",full:true}],c,"campeonatos");}
 async function eventForm(id){let m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;let roster=state.athletes.filter(x=>Number(x.campeonato_id)===Number(m.campeonato_id));formModal("Registrar evento",[{name:"partida_id",label:"Partida",type:"number",def:m.id,required:true},{name:"equipe_id",label:"Equipe",options:[m.mandante_id,m.visitante_id].map(team).filter(Boolean).map(x=>({value:x.id,label:x.nome}))},{name:"jogador_id",label:"Atleta",options:roster.map(x=>({value:x.jogador_id,label:playerName(x.jogador_nome,x.jogador_id)}))},{name:"tipo",label:"Evento",options:["GOL","GOL_CONTRA","CARTAO_AMARELO","CARTAO_VERMELHO","SUBSTITUICAO"].map(x=>({value:x,label:x.replace(/_/g," ")}))},{name:"minuto",label:"Minuto",type:"number"},{name:"periodo",label:"Período",options:["1T","INT","2T","PENALTIS"].map(x=>({value:x,label:x}))},{name:"observacao",label:"Observação",full:true}],null,"eventos_partidas");}
 async function check(){let r=await supabase.auth.getSession();state.session=r.data.session;if(state.session){let a=await supabase.from("admins").select("id").eq("id",state.session.user.id).maybeSingle();state.isAdmin=!!a.data&&!a.error;}else state.isAdmin=false;}
-document.addEventListener("click",async e=>{if(e.target.classList?.contains("backdrop")){modalRequest++;$("#modal-root").innerHTML="";return;}let x=e.target.closest("[data-action]");if(!x)return;let a=x.dataset.action;if(a==="mod"){state.modality=x.dataset.value;render();}if(a==="filter"){state.filter=x.dataset.value;render();}if(a==="match")matchDetail(x.dataset.id);if(a==="close"){modalRequest++;$("#modal-root").innerHTML="";}if(a==="tab"){state.adminTab=x.dataset.value;render();}if(a==="new-match"||a==="edit-match")editMatch(a==="new-match"?null:x.dataset.id);if(a==="new-team"||a==="edit-team")editTeam(a==="new-team"?null:x.dataset.id);if(a==="new-athlete"||a==="edit-athlete")editAthlete(a==="new-athlete"?null:x.dataset.id);if(a==="new-comp"||a==="edit-comp")editComp(a==="new-comp"?null:x.dataset.id);if(a==="new-champion"||a==="edit-champion")editChampion(a==="new-champion"?null:x.dataset.id);if(a==="delete-champion"){if(confirm("Excluir este registro de campeão?")){let r=await supabase.from("titulos_equipes").delete().eq("id",x.dataset.id);if(r.error)notify("Erro ao excluir: "+r.error.message);else{notify("Registro excluído.");await load();}}}if(a==="event")eventForm(x.dataset.id);if(a==="vote-match"){let parts=String(x.dataset.value||"").split("|");castMatchVote(x.dataset.id,parts[0],parts[1]);}if(a==="vote-fa"){let player=$("#fa-player-select")?.value;if(!player){notify("Selecione um atleta para votar.");return;}castMatchVote(x.dataset.id,"fa",player);}if(a==="logout"){await supabase.auth.signOut();state.session=null;state.isAdmin=false;render();}});
+document.addEventListener("click",async e=>{if(e.target.classList?.contains("backdrop")){modalRequest++;$("#modal-root").innerHTML="";return;}let x=e.target.closest("[data-action]");if(!x)return;let a=x.dataset.action;if(a==="retry"){load().catch(showConnectionError);return;}if(a==="mod"){state.modality=x.dataset.value;render();}if(a==="filter"){state.filter=x.dataset.value;render();}if(a==="match")matchDetail(x.dataset.id);if(a==="close"){modalRequest++;$("#modal-root").innerHTML="";}if(a==="tab"){state.adminTab=x.dataset.value;render();}if(a==="new-match"||a==="edit-match")editMatch(a==="new-match"?null:x.dataset.id);if(a==="new-team"||a==="edit-team")editTeam(a==="new-team"?null:x.dataset.id);if(a==="new-athlete"||a==="edit-athlete")editAthlete(a==="new-athlete"?null:x.dataset.id);if(a==="new-comp"||a==="edit-comp")editComp(a==="new-comp"?null:x.dataset.id);if(a==="new-champion"||a==="edit-champion")editChampion(a==="new-champion"?null:x.dataset.id);if(a==="delete-champion"){if(confirm("Excluir este registro de campeão?")){let r=await supabase.from("titulos_equipes").delete().eq("id",x.dataset.id);if(r.error)notify("Erro ao excluir: "+r.error.message);else{notify("Registro excluído.");await load();}}}if(a==="event")eventForm(x.dataset.id);if(a==="vote-match"){let parts=String(x.dataset.value||"").split("|");castMatchVote(x.dataset.id,parts[0],parts[1]);}if(a==="vote-fa"){let player=$("#fa-player-select")?.value;if(!player){notify("Selecione um atleta para votar.");return;}castMatchVote(x.dataset.id,"fa",player);}if(a==="logout"){await supabase.auth.signOut();state.session=null;state.isAdmin=false;render();}});
 document.addEventListener("input",e=>{if(e.target.id==="search"){state.search=e.target.value;let pos=e.target.selectionStart;render();let n=$("#search");if(n){n.focus();n.setSelectionRange(pos,pos);}}});
 document.addEventListener("submit",async e=>{if(e.target.id!=="login")return;e.preventDefault();let f=new FormData(e.target),r=await supabase.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(r.error){notify("Falha no login: "+r.error.message);return;}await check();if(!state.isAdmin){await supabase.auth.signOut();state.session=null;notify("Conta sem permissão administrativa.");}else notify("Acesso autorizado.");render();});
 window.addEventListener("hashchange",()=>{state.page=location.hash.slice(1)||"inicio";state.search="";closeMenu();render();});
@@ -256,5 +270,17 @@ function closeMenu(){const menu=$("#site-menu"),button=$("#menu-toggle");menu?.c
 $("#menu-toggle").addEventListener("click",()=>{const menu=$("#site-menu"),button=$("#menu-toggle"),open=!menu.classList.contains("open");menu.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open));button.setAttribute("aria-label",open?"Fechar menu":"Abrir menu");});
 document.addEventListener("click",e=>{if(!e.target.closest("#site-menu")&&!e.target.closest("#menu-toggle"))closeMenu();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
-async function boot(){await check();await load();supabase.channel("circuito-amador-web").on("postgres_changes",{event:"*",schema:"public",table:"partidas"},load).on("postgres_changes",{event:"*",schema:"public",table:"eventos_partidas"},load).subscribe();setInterval(()=>{if(document.visibilityState==="visible")load();},60000);}
-boot().catch(e=>{console.error(e);connection(false,"Falha na conexão");app.innerHTML=empty("Não foi possível carregar os dados. Atualize a página.");});
+async function boot(){
+ try{
+  await load();
+  check().then(render).catch(e=>console.warn("Sessão administrativa indisponível:",e));
+  supabase.channel("circuito-amador-web").on("postgres_changes",{event:"*",schema:"public",table:"partidas"},()=>load().catch(showConnectionError)).on("postgres_changes",{event:"*",schema:"public",table:"eventos_partidas"},()=>load().catch(showConnectionError)).subscribe();
+  setInterval(()=>{if(document.visibilityState==="visible")load().catch(showConnectionError);},60000);
+ }catch(e){showConnectionError(e);}
+}
+function showConnectionError(e){
+ console.error("Circuito Amador — falha ao conectar:",e);
+ connection(false,"Sem conexão com o banco");
+ app.innerHTML='<section class="empty"><strong>Não foi possível conectar ao banco de dados.</strong><p style="margin:10px 0 16px">O serviço pode estar temporariamente indisponível ou a conexão demorou mais que o esperado.</p><button class="primary" data-action="retry">Tentar novamente</button></section>';
+}
+boot();
