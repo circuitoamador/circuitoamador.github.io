@@ -14,7 +14,7 @@ const modality=m=>m.modalidade||(comp(m.campeonato_id)||{}).tipo_esporte||"Futeb
 let modalRequest=0;
 const notify=s=>{let t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600);};
 async function query(q){let r=await q;if(r.error){console.warn(r.error.message);return [];}return r.data||[];}
-function connection(ok,msg){let e=$("#connection");e.classList.toggle("offline",!ok);e.innerHTML="<i></i>"+esc(msg);}
+function connection(ok,msg){let e=$("#connection");if(!e)return;e.classList.toggle("offline",!ok);e.innerHTML="<i></i>"+esc(msg);}
 async function load(){
  connection(true,"Atualizando");
  let r=await Promise.all([
