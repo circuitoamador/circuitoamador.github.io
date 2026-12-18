@@ -87,7 +87,7 @@ function forecastMarkup(pred,stats,m){
    const lines=(x.over_under||[]).filter(l=>l.over_pct!=null||l.under_pct!=null);
    return '<div class="forecast-scope"><div class="forecast-scope-head"><b>'+label+'</b><span>Projeção: '+(x.projecao_por_jogo==null?"—":Number(x.projecao_por_jogo).toFixed(2))+' · '+esc(x.jogos_com_registro)+' jogos · Confiança '+esc(x.confianca)+'</span></div>'+(key==="GOLS"?'<p class="forecast-detail">Média marcados: '+Number(x.media_gols_marcados||0).toFixed(2)+' · sofridos: '+Number(x.media_gols_sofridos||0).toFixed(2)+'</p>':key==="CARTOES"?'<p class="forecast-detail">Amarelos: '+Number(x.media_amarelos||0).toFixed(2)+' · vermelhos: '+Number(x.media_vermelhos||0).toFixed(2)+'</p>':"")+'<div class="table-scroll"><table class="forecast-table"><thead><tr><th>Linha</th><th>Over</th><th>Under</th></tr></thead><tbody>'+lines.map(l=>'<tr><td>'+Number(l.linha).toFixed(1)+'</td><td>'+(l.over_pct==null?"—":pct(l.over_pct))+'</td><td>'+(l.under_pct==null?"—":pct(l.under_pct))+'</td></tr>').join("")+'</tbody></table></div></div>';
   }).join("");
-  return '<article class="forecast-card"><h3>'+titles[key]+'</h3>'+tables+'</article>';
+  return '<article class="forecast-card"><h3>'+titles[key]+'</h3><p class="forecast-sub">Geral = soma dos valores das duas equipes dividida pela soma dos jogos considerados.</p>'+tables+'</article>';
  }).join("");
  return result+blocks+'<p class="forecast-footnote">As probabilidades Over/Under usam distribuição estatística e só exibem valores a partir de 10%. Previsões ainda em validação: amostras pequenas são indicadas com confiança baixa e não devem ser tratadas como certeza. Escanteios e faltas dependem do cadastro das estatísticas avançadas.</p>';
 }
