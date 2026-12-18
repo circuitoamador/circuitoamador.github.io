@@ -24,3 +24,19 @@
 .forecast-muted{opacity:.8}
 .forecast-footnote{margin:14px 2px}
 @media(max-width:520px){.forecast-card{padding:12px}.forecast-result b{font-size:1.1rem}.forecast-result small{font-size:.62rem}.forecast-scope-head{align-items:flex-start;flex-direction:column}}
+
+
+/* Pódio das competições concluídas */
+.champions-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.champion-podium{padding:18px;display:flex;flex-direction:column;gap:18px}
+.champion-podium>header{display:flex;align-items:center;gap:12px}
+.champion-podium>header>span{font-size:1.7rem}
+.champion-podium>header>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.champion-podium>header b{font-size:.95rem}
+.champion-podium>header small{color:var(--muted);font-size:.72rem}
+.podium-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.podium-place{min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:13px 7px;border:1px solid var(--line);border-radius:12px;text-align:center;background:var(--surface,rgba(255,255,255,.025))}
+.podium-place>small{font-size:.62rem;font-weight:850;letter-spacing:.04em;color:var(--muted)}
+.podium-place img,.podium-place .crest-fallback{width:42px;height:42px;object-fit:contain}
+.podium-place>b{font-size:.73rem;line-height:1.3;overflow-wrap:anywhere}
+@media(max-width:420px){.champion-podium{padding:13px}.podium-places{gap:5px}.podium-place{padding:10px 4px}.podium-place>small{font-size:.55rem}.podium-place img,.podium-place .crest-fallback{width:34px;height:34px}.podium-place>b{font-size:.66rem}}
