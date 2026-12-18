@@ -69,7 +69,42 @@ function tableHTML(rows){return '<div class="table-scroll"><table><thead><tr><th
 function scorersPage(){return '<div class="page-heading"><span class="eyebrow">GOLEADORES</span><h1>Artilharia</h1><p>Gols atribuídos aos atletas nas partidas registradas.</p></div>'+modalities()+tableHTML(scorerRows().map(x=>({...x,team:x.team,goals:x.goals})))}
 function rankingPage(){const rows=state.ranking.filter(x=>state.mod==="Todos"||norm(x.modalidade)===norm(state.mod)).sort((a,b)=>Number(a.posicao)-Number(b.posicao));return '<div class="page-heading"><span class="eyebrow">DESEMPENHO</span><h1>Ranking</h1><p>Pontuação das equipes por modalidade.</p></div>'+modalities()+'<div class="table-scroll"><table><thead><tr><th>Pos.</th><th>Equipe</th><th>Modalidade</th><th>Pontos</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td>'+(x.posicao||i+1)+'</td><td><b>'+esc(x.equipe)+'</b></td><td>'+esc(x.modalidade)+'</td><td><b>'+Number(x.pontos||x.pontos_elo||0).toFixed(1)+'</b></td></tr>').join("")+'</tbody></table></div>'+(rows.length?"":empty("Ranking ainda não disponível."));}
 function standingsPage(){const groups=[...new Set(state.table.map(x=>(x.fase||"Classificação")+(x.grupo?" · "+x.grupo:"")))];return '<div class="page-heading"><span class="eyebrow">COMPETIÇÕES</span><h1>Classificação</h1><p>Tabelas por fase e grupo.</p></div>'+modalities()+groups.map(g=>{const r=state.table.filter(x=>(x.fase||"Classificação")+(x.grupo?" · "+x.grupo:"")===g&&(state.mod==="Todos"||norm(x.modalidade)===norm(state.mod))).sort((a,b)=>Number(a.posicao_provisoria_sem_confronto_direto||a.posicao||99)-Number(b.posicao_provisoria_sem_confronto_direto||b.posicao||99));return sectionTitle(esc(g))+'<div class="table-scroll"><table><thead><tr><th>#</th><th>Equipe</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>Pts</th></tr></thead><tbody>'+r.map((x,i)=>'<tr><td>'+(x.posicao_provisoria_sem_confronto_direto||x.posicao||i+1)+'</td><td><b>'+esc(x.equipe)+'</b></td><td>'+esc(x.jogos)+'</td><td>'+esc(x.vitorias)+'</td><td>'+esc(x.empates)+'</td><td>'+esc(x.derrotas)+'</td><td>'+esc(x.gols_pro)+'</td><td>'+esc(x.gols_contra)+'</td><td>'+esc(x.saldo_gols)+'</td><td><b>'+esc(x.pontos)+'</b></td></tr>').join("")+'</tbody></table></div>';}).join("")}
-function championsPage(){const list=state.champions.filter(x=>state.mod==="Todos"||norm(x.modalidade)===norm(state.mod));return '<div class="page-heading"><span class="eyebrow">HISTÓRIA</span><h1>Campeões</h1><p>Equipes que conquistaram títulos no Circuito Amador.</p></div>'+modalities()+'<div class="entity-grid">'+list.map(x=>'<article class="champion-card"><span>🏆</span>'+crest(x.equipe)+'<div><b>'+esc(x.equipe?.nome||"Equipe")+'</b><small>'+esc(x.torneio_nome)+' · '+esc(x.modalidade)+' · '+esc(x.ano)+'</small></div></article>').join("")+'</div>'+(list.length?"":empty("Nenhum título cadastrado."));}
+function isThirdPlaceMatch(m){
+ const p=norm(m.fase_texto||"");
+ return (p.includes("3")&&p.includes("lugar"))||p.includes("terceir");
+}
+function winnerId(m){
+ if(!m)return null;
+ const home=Number(m.mandante_id),away=Number(m.visitante_id);
+ const gh=Number(m.gols_mandante??0),ga=Number(m.gols_visitante??0);
+ if(gh!==ga)return gh>ga?home:away;
+ const ph=m.penaltis_mandante,pa=m.penaltis_visitante;
+ if(ph!=null&&pa!=null&&Number(ph)!==Number(pa))return Number(ph)>Number(pa)?home:away;
+ if(m.equipe_vencedora_penaltis_id!=null)return Number(m.equipe_vencedora_penaltis_id);
+ return null;
+}
+function completedPodiums(){
+ return state.competitions.map(c=>{
+  const games=state.matches.filter(m=>Number(m.campeonato_id)===Number(c.id)&&isFinal(m));
+  const final=games.filter(m=>norm(m.fase_texto||"").includes("final")&&!isThirdPlaceMatch(m)).sort((a,b)=>String(b.data_jogo||"").localeCompare(String(a.data_jogo||"")))[0];
+  if(!final)return null;
+  const third=games.filter(isThirdPlaceMatch).sort((a,b)=>String(b.data_jogo||"").localeCompare(String(a.data_jogo||"")))[0]||null;
+  const champion=winnerId(final);
+  const runner=champion==null?null:(Number(final.mandante_id)===champion?Number(final.visitante_id):Number(final.mandante_id));
+  return {competition:c,final,third,champion,runner,thirdPlace:winnerId(third)};
+ }).filter(Boolean);
+}
+function championsPage(){
+ const podiums=completedPodiums();
+ const types=[...new Set(podiums.map(x=>x.competition.tipo_esporte).filter(Boolean))];
+ const selected=state.mod==="Todos"||types.some(x=>norm(x)===norm(state.mod))?state.mod:"Todos";
+ if(selected!==state.mod)state.mod="Todos";
+ const list=podiums.filter(x=>state.mod==="Todos"||norm(x.competition.tipo_esporte)===norm(state.mod));
+ const chips='<div class="chips">'+types.map(x=>'<button class="chip '+(state.mod===x?"active":"")+'" data-action="mod" data-value="'+esc(x)+'">'+esc(x)+'</button>').join("")+'</div>';
+ const place=(label,id)=>'<div class="podium-place"><small>'+label+'</small>'+crest(team(id))+'<b>'+esc(team(id)?.nome||(id==null?"A definir":"Equipe"))+'</b></div>';
+ return '<div class="page-heading"><span class="eyebrow">HISTÓRIA</span><h1>Campeões</h1><p>Campeão, vice-campeão e terceiro lugar das competições concluídas.</p></div>'+chips+
+ '<div class="champions-list">'+list.map(x=>'<article class="champion-card champion-podium"><header><span>🏆</span><div><b>'+esc(x.competition.nome)+'</b><small>'+esc(x.competition.tipo_esporte||"Modalidade")+' · '+esc(x.final.data_jogo?new Date(x.final.data_jogo+"T12:00:00").getFullYear():"")+'</small></div></header><div class="podium-places">'+place("1º · CAMPEÃO",x.champion)+place("2º · VICE-CAMPEÃO",x.runner)+place("3º LUGAR",x.thirdPlace)+'</div></article>').join("")+'</div>'+(list.length?"":empty("Nenhuma competição finalizada encontrada para esta modalidade."));
+}
 function disciplinePage(kind){const cards=kind==="cartoes"?state.cards:state.suspensions;return '<div class="page-heading"><span class="eyebrow">FAIR PLAY</span><h1>'+(kind==="cartoes"?"Cartões":"Suspensões")+'</h1><p>Registros disciplinares das competições.</p></div><div class="table-scroll"><table><thead><tr><th>Atleta</th><th>Equipe</th><th>Registro</th><th>Detalhe</th></tr></thead><tbody>'+cards.map(x=>'<tr><td>'+esc(player(x.jogador_nome||x.jogador||"Atleta",x.jogador_id))+'</td><td>'+esc(team(x.equipe_id)?.nome||x.equipe||"—")+'</td><td>'+esc(x.tipo||x.estado_penalidade||"Suspensão")+'</td><td>'+esc(x.minuto!=null?x.minuto+"′":x.motivo_resumido||x.campeonato||"—")+'</td></tr>').join("")+'</tbody></table></div>'+(cards.length?"":empty("Nenhum registro encontrado."));}
 function render(){if(!state.ready)return;const pages={inicio:home,competicoes:competitions,partidas:matches,equipes:teamsPage,atletas:athletesPage,artilharia:scorersPage,ranking:rankingPage,classificacao:standingsPage,campeoes:championsPage,cartoes:()=>disciplinePage("cartoes"),suspensoes:()=>disciplinePage("suspensoes")};$("#app").innerHTML=(pages[state.page]||home)();document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===state.page));$("#site-menu").classList.remove("open");}
 
@@ -92,7 +127,7 @@ function forecastMarkup(pred,stats,m){
  return result+blocks+'<p class="forecast-footnote">As probabilidades Over/Under usam distribuição estatística e só exibem valores a partir de 10%. Previsões ainda em validação: amostras pequenas são indicadas com confiança baixa e não devem ser tratadas como certeza. Escanteios e faltas dependem do cadastro das estatísticas avançadas.</p>';
 }
 
-async function openMatch(id){const m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;state.selected=m;const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id);$("#modal-root").innerHTML='<div class="modal-backdrop" data-action="close"><section class="match-sheet" role="dialog" aria-modal="true"><header class="sheet-head"><b>'+esc(c?.nome||modality(m))+'</b><button data-action="close" aria-label="Fechar">×</button></header><div class="sheet-score"><span>'+esc(fmtDate(m.data_jogo))+' · '+esc(fmtTime(m.horario))+'</span><div class="score-clubs"><div>'+crest(h)+'<b>'+esc(h?.nome||m.mandante_referencia||"Mandante")+'</b></div><strong>'+(isFinal(m)||isLive(m)?esc(m.gols_mandante??0)+" : "+esc(m.gols_visitante??0):"VS")+'</strong><div>'+crest(a)+'<b>'+esc(a?.nome||m.visitante_referencia||"Visitante")+'</b></div></div>'+badge(m)+'<small>'+esc(m.local||"Local a definir")+' · '+esc(m.fase_texto||"Partida")+'</small></div><nav class="sheet-tabs"><button class="active" data-tab="timeline">Linha do tempo</button><button data-tab="info">Informações</button><button data-tab="recent">Confrontos</button><button data-tab="forecast">Previsões</button></nav><div class="sheet-body" id="sheet-content"><div class="loading-inline">Carregando eventos...</div></div></section></div>';
+async function openMatch(id){const m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;state.selected=m;const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id);$("#modal-root").innerHTML='<div class="modal-backdrop"><section class="match-sheet" role="dialog" aria-modal="true"><header class="sheet-head"><b>'+esc(c?.nome||modality(m))+'</b><button data-action="close" aria-label="Fechar">×</button></header><div class="sheet-score"><span>'+esc(fmtDate(m.data_jogo))+' · '+esc(fmtTime(m.horario))+'</span><div class="score-clubs"><div>'+crest(h)+'<b>'+esc(h?.nome||m.mandante_referencia||"Mandante")+'</b></div><strong>'+(isFinal(m)||isLive(m)?esc(m.gols_mandante??0)+" : "+esc(m.gols_visitante??0):"VS")+'</strong><div>'+crest(a)+'<b>'+esc(a?.nome||m.visitante_referencia||"Visitante")+'</b></div></div>'+badge(m)+'<small>'+esc(m.local||"Local a definir")+' · '+esc(m.fase_texto||"Partida")+'</small></div><nav class="sheet-tabs"><button class="active" data-tab="timeline">Linha do tempo</button><button data-tab="info">Informações</button><button data-tab="recent">Confrontos</button><button data-tab="forecast">Previsões</button></nav><div class="sheet-body" id="sheet-content"><div class="loading-inline">Carregando eventos...</div></div></section></div>';
  let ev=[];try{ev=await rows(db.from("eventos_partidas").select("*").eq("partida_id",m.id).order("id"),"Eventos da partida");}catch(e){ev=[];}
  let prediction=null,forecastStats=null;
  try{
