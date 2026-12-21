@@ -182,8 +182,23 @@ document.addEventListener("click",e=>{const action=e.target.closest("[data-actio
 document.addEventListener("input",e=>{if(e.target.id==="search"){state.search=e.target.value;const p=e.target.selectionStart;render();const n=$("#search");if(n){n.focus();n.setSelectionRange(p,p);}}});
 window.addEventListener("hashchange",()=>{state.page=location.hash.slice(1)||"inicio";state.search="";render();});
 $("#menu-toggle").addEventListener("click",()=>{$("#site-menu").classList.toggle("open");});
-$("#theme-toggle").addEventListener("click",()=>{document.documentElement.classList.toggle("light");localStorage.setItem("ca-theme",document.documentElement.classList.contains("light")?"light":"dark");});
-if(localStorage.getItem("ca-theme")==="light")document.documentElement.classList.add("light");
+function aplicarTemaSite(tema){
+ const root=document.documentElement;
+ root.classList.remove("light","dark");
+ if(tema==="light"||tema==="dark")root.classList.add(tema);
+ localStorage.setItem("ca-theme",tema);
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=tema==="light"?"#f2f5f9":tema==="dark"?"#090b0d":"#07182b";
+}
+const temaSalvo=localStorage.getItem("ca-theme");
+if(["light","dark","navy"].includes(temaSalvo)){
+ document.documentElement.classList.toggle("light",temaSalvo==="light");
+ document.documentElement.classList.toggle("dark",temaSalvo==="dark");
+}
+$("#theme-toggle").addEventListener("click",()=>{
+ const atual=document.documentElement.classList.contains("light")?"light":document.documentElement.classList.contains("dark")?"dark":"navy";
+ aplicarTemaSite(atual==="light"?"dark":atual==="dark"?"navy":"light");
+});
 document.addEventListener("click",e=>{if(!e.target.closest("#site-menu")&&!e.target.closest("#menu-toggle"))$("#site-menu").classList.remove("open");});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#modal-root").innerHTML="";});
 let siteRefreshTimer=null;
