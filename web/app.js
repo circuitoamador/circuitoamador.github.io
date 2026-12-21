@@ -28,7 +28,7 @@ async function boot(){
   ]);
   state.competitions=competitions;state.matches=matches;state.teams=teams;state.ready=true;render();
   status("Atualizado agora");
-  loadExtras().catch(e=>console.warn("Dados complementares:",e));
+  await loadExtras().catch(e=>console.warn("Dados complementares:",e));
  }catch(e){state.error=e.message;showError();}
  finally{state.loading=false;}
 }
@@ -83,15 +83,33 @@ function winnerId(m){
  if(m.equipe_vencedora_penaltis_id!=null)return Number(m.equipe_vencedora_penaltis_id);
  return null;
 }
+function tituloHistorico(c,ano,funcao){
+ const modalidade=norm(c.tipo_esporte),nome=norm(c.nome);
+ return state.champions.find(t=>{
+  if(Number(t.ano)!==Number(ano)||norm(t.modalidade)!==modalidade)return false;
+  const torneio=norm(t.torneio_nome||"");
+  const abreviacao=norm(t.torneio_abreviacao||"");
+  const nomeCompativel=!torneio||!nome||nome.includes(torneio)||torneio.includes(nome)||abreviacao.includes(modalidade);
+  if(!nomeCompativel)return false;
+  const titulo=norm(t.titulo);
+  if(funcao==="campeao")return titulo.includes("campeao")&&!titulo.includes("vice");
+  if(funcao==="vice")return titulo.includes("vice");
+  return titulo.includes("3")||titulo.includes("terceiro");
+ });
+}
 function completedPodiums(){
  return state.competitions.map(c=>{
   const games=state.matches.filter(m=>Number(m.campeonato_id)===Number(c.id)&&isFinal(m));
   const final=games.filter(m=>norm(m.fase_texto||"").includes("final")&&!isThirdPlaceMatch(m)).sort((a,b)=>String(b.data_jogo||"").localeCompare(String(a.data_jogo||"")))[0];
   if(!final)return null;
   const third=games.filter(isThirdPlaceMatch).sort((a,b)=>String(b.data_jogo||"").localeCompare(String(a.data_jogo||"")))[0]||null;
-  const champion=winnerId(final);
-  const runner=champion==null?null:(Number(final.mandante_id)===champion?Number(final.visitante_id):Number(final.mandante_id));
-  return {competition:c,final,third,champion,runner,thirdPlace:winnerId(third)};
+  const ano=final.data_jogo?new Date(final.data_jogo+"T12:00:00").getFullYear():null;
+  const vencedorCalculado=winnerId(final);
+  const viceCalculado=vencedorCalculado==null?null:(Number(final.mandante_id)===vencedorCalculado?Number(final.visitante_id):Number(final.mandante_id));
+  const campeaoDB=ano?tituloHistorico(c,ano,"campeao"):null;
+  const viceDB=ano?tituloHistorico(c,ano,"vice"):null;
+  const terceiroDB=ano?tituloHistorico(c,ano,"terceiro"):null;
+  return {competition:c,final,third,champion:campeaoDB?Number(campeaoDB.equipe_id):vencedorCalculado,runner:viceDB?Number(viceDB.equipe_id):viceCalculado,thirdPlace:terceiroDB?Number(terceiroDB.equipe_id):winnerId(third)};
  }).filter(Boolean);
 }
 function championsPage(){
@@ -109,37 +127,54 @@ function disciplinePage(kind){const cards=kind==="cartoes"?state.cards:state.sus
 function render(){if(!state.ready)return;const pages={inicio:home,competicoes:competitions,partidas:matches,equipes:teamsPage,atletas:athletesPage,artilharia:scorersPage,ranking:rankingPage,classificacao:standingsPage,campeoes:championsPage,cartoes:()=>disciplinePage("cartoes"),suspensoes:()=>disciplinePage("suspensoes")};$("#app").innerHTML=(pages[state.page]||home)();document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===state.page));$("#site-menu").classList.remove("open");}
 
 function forecastMarkup(pred,stats,m){
- const pct=v=>v==null?"":Number(v).toFixed(1)+"%";
- const result=pred?'<article class="forecast-card"><h3>Chances de resultado</h3><p class="forecast-sub">Histórico coletivo limitado aos 50 jogos mais recentes de cada equipe na modalidade.</p><div class="forecast-result"><div><b>'+pct(pred.prob_vitoria_mandante)+'</b><small>'+esc(team(m.mandante_id)?.nome||"Mandante")+'</small></div><div><b>'+pct(pred.prob_empate)+'</b><small>Empate</small></div><div><b>'+pct(pred.prob_vitoria_visitante)+'</b><small>'+esc(team(m.visitante_id)?.nome||"Visitante")+'</small></div></div><div class="forecast-meta">Amostra coletiva: '+esc(pred.jogos_coletivos_mandante)+' jogos do mandante e '+esc(pred.jogos_coletivos_visitante)+' do visitante · Confiança: <b>'+esc(pred.nivel_confianca||"—")+'</b></div></article>':'<article class="forecast-card"><h3>Chances de resultado</h3><p>Previsão de resultado indisponível no momento.</p></article>';
- const views=stats?.visoes||{};
- const titles={GOLS:"Gols",CARTOES:"Cartões",ESCANTEIOS:"Escanteios",FALTAS:"Faltas"};
- const scopes=[["MANDANTE","Mandante"],["GERAL","Geral"],["VISITANTE","Visitante"]];
- const blocks=Object.keys(titles).map(key=>{
-  const metric=views[key];
-  if(!metric)return '<article class="forecast-card forecast-muted"><h3>'+titles[key]+'</h3><p>Sem registros suficientes para calcular esta previsão.</p></article>';
-  const tables=scopes.map(([scope,label])=>{
-   const x=metric[scope];if(!x)return "";
-   const lines=(x.over_under||[]).filter(l=>l.over_pct!=null||l.under_pct!=null);
-   return '<div class="forecast-scope"><div class="forecast-scope-head"><b>'+label+'</b><span>Projeção: '+(x.projecao_por_jogo==null?"—":Number(x.projecao_por_jogo).toFixed(2))+' · '+esc(x.jogos_com_registro)+' jogos · Confiança '+esc(x.confianca)+'</span></div>'+(key==="GOLS"?'<p class="forecast-detail">Média marcados: '+Number(x.media_gols_marcados||0).toFixed(2)+' · sofridos: '+Number(x.media_gols_sofridos||0).toFixed(2)+'</p>':key==="CARTOES"?'<p class="forecast-detail">Amarelos: '+Number(x.media_amarelos||0).toFixed(2)+' · vermelhos: '+Number(x.media_vermelhos||0).toFixed(2)+'</p>':"")+'<div class="table-scroll"><table class="forecast-table"><thead><tr><th>Linha</th><th>Over</th><th>Under</th></tr></thead><tbody>'+lines.map(l=>'<tr><td>'+Number(l.linha).toFixed(1)+'</td><td>'+(l.over_pct==null?"—":pct(l.over_pct))+'</td><td>'+(l.under_pct==null?"—":pct(l.under_pct))+'</td></tr>').join("")+'</tbody></table></div></div>';
-  }).join("");
-  return '<article class="forecast-card"><h3>'+titles[key]+'</h3><p class="forecast-sub">Geral = soma dos valores das duas equipes dividida pela soma dos jogos considerados.</p>'+tables+'</article>';
- }).join("");
- return result+blocks+'<p class="forecast-footnote">As probabilidades Over/Under usam distribuição estatística e só exibem valores a partir de 10%. Previsões ainda em validação: amostras pequenas são indicadas com confiança baixa e não devem ser tratadas como certeza. Escanteios e faltas dependem do cadastro das estatísticas avançadas.</p>';
+ if(!pred)return "";
+ const pct=v=>v==null?"":Number(v).toFixed(1).replace(".",",")+"%";
+ const fmt=v=>v==null||!Number.isFinite(Number(v))?"—":Number(v).toFixed(2).replace(".",",");
+ const result='<article class="forecast-card"><h3>Previsão da IA</h3><p class="forecast-sub">Probabilidades calculadas com o histórico da modalidade e janela máxima de 50 jogos por equipe.</p><div class="forecast-result"><div><b>'+pct(pred.prob_vitoria_mandante)+'</b><small>'+esc(team(m.mandante_id)?.nome||"Mandante")+'</small></div><div><b>'+pct(pred.prob_empate)+'</b><small>Empate</small></div><div><b>'+pct(pred.prob_vitoria_visitante)+'</b><small>'+esc(team(m.visitante_id)?.nome||"Visitante")+'</small></div></div><div class="forecast-meta">Amostra coletiva: '+esc(pred.jogos_coletivos_mandante??"—")+' jogos do mandante e '+esc(pred.jogos_coletivos_visitante??"—")+' do visitante · Confiança: <b>'+esc(pred.nivel_confianca||"—")+'</b></div>'+(pred.usa_futebol_auxiliar?'<p class="forecast-detail">Primeira competição de Fut7: histórico do Futebol utilizado como apoio.</p>':"")+'</article>';
+ const views=stats?.visoes||{},extra=[];
+ const total=views.GOLS?.GERAL,homeGoals=views.GOLS?.MANDANTE,awayGoals=views.GOLS?.VISITANTE;
+ if(total&&Number(total.jogos_com_registro)>0&&total.projecao_por_jogo!=null){
+  const sample=Math.floor(Number(total.jogos_com_registro)/2);
+  const lines=(total.over_under||[]).filter(x=>x.over_pct!=null||x.under_pct!=null);
+  const lineTable=lines.length?'<div class="table-scroll"><table class="forecast-table"><thead><tr><th>Linha de gols</th><th>Acima</th><th>Abaixo</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+fmt(x.linha)+'</td><td>'+pct(x.over_pct)+'</td><td>'+pct(x.under_pct)+'</td></tr>').join("")+'</tbody></table></div>':"";
+  extra.push('<article class="forecast-card"><h3>Possíveis gols totais</h3><div class="forecast-value">'+fmt(total.projecao_por_jogo)+'</div><p class="forecast-detail">Média estimada por partida · Amostra: '+sample+' jogos · Confiança '+esc(total.confianca||"—")+'</p>'+lineTable+'</article>');
+ }
+ if(homeGoals&&awayGoals&&homeGoals.media_gols_marcados!=null&&awayGoals.media_gols_marcados!=null){
+  const sample=Math.min(Number(homeGoals.jogos_com_registro||0),Number(awayGoals.jogos_com_registro||0));
+  extra.push('<article class="forecast-card"><h3>Possíveis gols por equipe</h3><div class="forecast-sides"><div><small>'+esc(team(m.mandante_id)?.nome||"Mandante")+'</small><b>'+fmt(homeGoals.media_gols_marcados)+'</b></div><div><small>'+esc(team(m.visitante_id)?.nome||"Visitante")+'</small><b>'+fmt(awayGoals.media_gols_marcados)+'</b></div></div><p class="forecast-detail">Média estimada de gols marcados · Amostra: '+sample+' jogos por equipe.</p></article>');
+ }
+ const cornersHome=views.ESCANTEIOS?.MANDANTE,cornersAway=views.ESCANTEIOS?.VISITANTE;
+ if(cornersHome&&cornersAway&&Number(cornersHome.jogos_com_registro)>0&&Number(cornersAway.jogos_com_registro)>0&&cornersHome.projecao_por_jogo!=null&&cornersAway.projecao_por_jogo!=null){
+  const sample=Math.min(Number(cornersHome.jogos_com_registro),Number(cornersAway.jogos_com_registro));
+  extra.push('<article class="forecast-card"><h3>Possíveis escanteios</h3><div class="forecast-value">'+fmt(Number(cornersHome.projecao_por_jogo)+Number(cornersAway.projecao_por_jogo))+'</div><p class="forecast-detail">Estimativa total das duas equipes · Amostra: '+sample+' jogos por equipe.</p></article>');
+ }
+ const cardsHome=views.CARTOES?.MANDANTE,cardsAway=views.CARTOES?.VISITANTE;
+ if(cardsHome&&cardsAway&&Number(cardsHome.jogos_com_registro)>0&&Number(cardsAway.jogos_com_registro)>0){
+  const sample=Math.min(Number(cardsHome.jogos_com_registro),Number(cardsAway.jogos_com_registro));
+  if(cardsHome.media_amarelos!=null&&cardsAway.media_amarelos!=null)extra.push('<article class="forecast-card"><h3>Possíveis cartões amarelos</h3><div class="forecast-value">'+fmt(Number(cardsHome.media_amarelos)+Number(cardsAway.media_amarelos))+'</div><p class="forecast-detail">Estimativa total das duas equipes · Amostra: '+sample+' jogos por equipe.</p></article>');
+  if(cardsHome.media_vermelhos!=null&&cardsAway.media_vermelhos!=null)extra.push('<article class="forecast-card"><h3>Possíveis cartões vermelhos</h3><div class="forecast-value">'+fmt(Number(cardsHome.media_vermelhos)+Number(cardsAway.media_vermelhos))+'</div><p class="forecast-detail">Estimativa total das duas equipes · Amostra: '+sample+' jogos por equipe.</p></article>');
+ }
+ const other=extra.length?'<details class="forecast-extra"><summary>Outras previsões</summary>'+extra.join("")+'<p class="forecast-footnote">Estatísticas sem registros suficientes não são exibidas. Escanteios dependem do cadastro das estatísticas avançadas.</p></details>':"";
+ return result+other;
 }
 
-async function openMatch(id){const m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;state.selected=m;const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id);$("#modal-root").innerHTML='<div class="modal-backdrop"><section class="match-sheet" role="dialog" aria-modal="true"><header class="sheet-head"><b>'+esc(c?.nome||modality(m))+'</b><button data-action="close" aria-label="Fechar">×</button></header><div class="sheet-score"><span>'+esc(fmtDate(m.data_jogo))+' · '+esc(fmtTime(m.horario))+'</span><div class="score-clubs"><div>'+crest(h)+'<b>'+esc(h?.nome||m.mandante_referencia||"Mandante")+'</b></div><strong>'+(isFinal(m)||isLive(m)?esc(m.gols_mandante??0)+" : "+esc(m.gols_visitante??0):"VS")+'</strong><div>'+crest(a)+'<b>'+esc(a?.nome||m.visitante_referencia||"Visitante")+'</b></div></div>'+badge(m)+'<small>'+esc(m.local||"Local a definir")+' · '+esc(m.fase_texto||"Partida")+'</small></div><nav class="sheet-tabs"><button class="active" data-tab="timeline">Linha do tempo</button><button data-tab="info">Informações</button><button data-tab="recent">Confrontos</button><button data-tab="forecast">Previsões</button></nav><div class="sheet-body" id="sheet-content"><div class="loading-inline">Carregando eventos...</div></div></section></div>';
+async function openMatch(id){let m=state.matches.find(x=>Number(x.id)===Number(id));if(!m)return;
+ try{const {data:latest,error}=await db.from("partidas").select("*").eq("id",Number(id)).maybeSingle();if(!error&&latest){m=latest;const ix=state.matches.findIndex(x=>Number(x.id)===Number(id));if(ix>=0)state.matches[ix]=latest;}}catch(e){console.warn("Atualização da partida:",e);}
+ state.selected=m;const h=team(m.mandante_id),a=team(m.visitante_id),c=comp(m.campeonato_id);$("#modal-root").innerHTML='<div class="modal-backdrop"><section class="match-sheet" role="dialog" aria-modal="true"><header class="sheet-head"><b>'+esc(c?.nome||modality(m))+'</b><button data-action="close" aria-label="Fechar">×</button></header><div class="sheet-score"><span>'+esc(fmtDate(m.data_jogo))+' · '+esc(fmtTime(m.horario))+'</span><div class="score-clubs"><div>'+crest(h)+'<b>'+esc(h?.nome||m.mandante_referencia||"Mandante")+'</b></div><strong>'+(isFinal(m)||isLive(m)?esc(m.gols_mandante??0)+" : "+esc(m.gols_visitante??0):"VS")+'</strong><div>'+crest(a)+'<b>'+esc(a?.nome||m.visitante_referencia||"Visitante")+'</b></div></div>'+badge(m)+'<small>'+esc(m.local||"Local a definir")+' · '+esc(m.fase_texto||"Partida")+'</small></div><nav class="sheet-tabs"><button class="active" data-tab="timeline">Linha do tempo</button><button data-tab="info">Informações</button><button data-tab="recent">Confrontos</button></nav><div class="sheet-body" id="sheet-content"><div class="loading-inline">Carregando eventos...</div></div></section></div>';
  let ev=[];try{ev=await rows(db.from("eventos_partidas").select("*").eq("partida_id",m.id).order("id"),"Eventos da partida");}catch(e){ev=[];}
  let prediction=null,forecastStats=null;
- try{
-  const [pr,st]=await Promise.all([
-   db.rpc("api_previsao_partida",{p_partida_id:Number(m.id)}),
-   db.rpc("api_previsao_estatisticas_partida",{p_partida_id:Number(m.id)})
-  ]);
-  if(pr.error)console.warn("Previsão de resultado:",pr.error.message);else prediction=Array.isArray(pr.data)?pr.data[0]:pr.data;
-  if(st.error)console.warn("Previsões estatísticas:",st.error.message);else forecastStats=st.data;
- }catch(e){console.warn("Previsões:",e);}
+ if(m.mandante_id&&m.visitante_id&&!isLive(m)&&!isSpecialStatus(m)){
+  try{
+   const [pr,st]=await Promise.all([
+    db.rpc("api_previsao_partida",{p_partida_id:Number(m.id)}),
+    db.rpc("api_previsao_estatisticas_partida",{p_partida_id:Number(m.id)})
+   ]);
+   if(pr.error)console.warn("Previsão de resultado:",pr.error.message);else prediction=Array.isArray(pr.data)?pr.data[0]:pr.data;
+   if(st.error)console.warn("Previsões estatísticas:",st.error.message);else forecastStats=st.data;
+  }catch(e){console.warn("Previsões:",e);}
+ }
  const timeline=ev.map(x=>({x,side:Number(x.equipe_id)===Number(m.mandante_id)?"home":"away"}));const order=["1T","INT","2T","1T PRO","INT PRO","2T PRO","PENALTIS"];const label=p=>({"1T":"1º TEMPO",INT:"INTERVALO","2T":"2º TEMPO","1T PRO":"1º TEMPO DA PRORROGAÇÃO","INT PRO":"INTERVALO DA PRORROGAÇÃO","2T PRO":"2º TEMPO DA PRORROGAÇÃO",PENALTIS:"DISPUTA DE PÊNALTIS"}[p]||p||"EVENTOS");const icon=x=>{const t=norm(x.tipo);if(t.includes("gol"))return "⚽";if(t.includes("amarelo"))return "🟨";if(t.includes("vermelho"))return "🟥";if(t.includes("substit"))return "🔁";return "•";};
- $("#sheet-content").innerHTML='<section data-panel="timeline">'+(timeline.length?order.map(p=>{const group=timeline.filter(z=>(z.x.periodo||"1T")===p);return group.length?'<div class="timeline-period"><h3>'+label(p)+'</h3>'+group.map(({x,side})=>'<div class="timeline-event '+side+'"><span>'+icon(x)+'</span><div><b>'+esc(player(x.jogador_nome||x.nome_jogador||x.observacao||"Evento",x.jogador_id))+'</b><small>'+esc(x.tipo?.replaceAll("_"," ")||"Evento")+'</small></div><time>'+esc(x.minuto!=null?x.minuto+"′":"")+'</time></div>').join("")+'</div>':""}).join(""):empty("Não há eventos detalhados registrados para esta partida."))+'</section><section data-panel="info" hidden><div class="info-list"><p><span>Competição</span><b>'+esc(c?.nome||"—")+'</b></p><p><span>Modalidade</span><b>'+esc(modality(m))+'</b></p><p><span>Fase</span><b>'+esc(m.fase_texto||"—")+'</b></p><p><span>Jogo</span><b>'+esc(m.numero_jogo||"—")+'</b></p><p><span>Data e horário</span><b>'+esc(fmtDate(m.data_jogo))+' · '+esc(fmtTime(m.horario))+'</b></p><p><span>Local</span><b>'+esc(m.local||"A definir")+'</b></p><p><span>Status</span><b>'+esc(m.status||"—")+'</b></p><p><span>Período atual</span><b>'+esc(m.periodo_atual||"—")+'</b></p><p><span>Minuto da interrupção/andamento</span><b>'+esc(m.minuto_atual!=null?m.minuto_atual+"′":"—")+'</b></p><p><span>Motivo</span><b>'+esc(m.motivo_interrupcao||m.motivo_status||"—")+'</b></p><p><span>Retorno previsto</span><b>'+esc(m.nova_data_prevista?fmtDate(m.nova_data_prevista):"—")+' · '+esc(m.novo_horario_previsto?fmtTime(m.novo_horario_previsto):"")+'</b></p></div></section><section data-panel="recent" hidden>'+recentMeetings(m)+'</section><section data-panel="forecast" hidden>'+forecastMarkup(prediction,forecastStats,m)+'</section>';
+ $("#sheet-content").innerHTML='<section data-panel="timeline">'+forecastMarkup(prediction,forecastStats,m)+(timeline.length?order.map(p=>{const group=timeline.filter(z=>(z.x.periodo||"1T")===p);return group.length?'<div class="timeline-period"><h3>'+label(p)+'</h3>'+group.map(({x,side})=>'<div class="timeline-event '+side+'"><span>'+icon(x)+'</span><div><b>'+esc(player(x.jogador_nome||x.nome_jogador||x.observacao||"Evento",x.jogador_id))+'</b><small>'+esc(x.tipo?.replaceAll("_"," ")||"Evento")+'</small></div><time>'+esc(x.minuto!=null?x.minuto+"′":"")+'</time></div>').join("")+'</div>':""}).join(""):empty("Não há eventos detalhados registrados para esta partida."))+'</section><section data-panel="info" hidden><div class="info-list"><p><span>Competição</span><b>'+esc(c?.nome||"—")+'</b></p><p><span>Modalidade</span><b>'+esc(modality(m))+'</b></p><p><span>Fase</span><b>'+esc(m.fase_texto||"—")+'</b></p><p><span>Jogo</span><b>'+esc(m.numero_jogo||"—")+'</b></p><p><span>Data e horário</span><b>'+esc(fmtDate(m.data_jogo))+' · '+esc(fmtTime(m.horario))+'</b></p><p><span>Local</span><b>'+esc(m.local||"A definir")+'</b></p><p><span>Status</span><b>'+esc(m.status||"—")+'</b></p><p><span>Período atual</span><b>'+esc(m.periodo_atual||"—")+'</b></p><p><span>Minuto da interrupção/andamento</span><b>'+esc(m.minuto_atual!=null?m.minuto_atual+"′":"—")+'</b></p><p><span>Motivo</span><b>'+esc(m.motivo_interrupcao||m.motivo_status||"—")+'</b></p><p><span>Retorno previsto</span><b>'+esc(m.nova_data_prevista?fmtDate(m.nova_data_prevista):"—")+' · '+esc(m.novo_horario_previsto?fmtTime(m.novo_horario_previsto):"")+'</b></p></div></section><section data-panel="recent" hidden>'+recentMeetings(m)+'</section>';
  $("#modal-root").querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{$("#modal-root").querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("active",t===b));$("#sheet-content").querySelectorAll("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab);}));
 }
 function recentMeetings(m){const ids=[Number(m.mandante_id),Number(m.visitante_id)];const list=state.matches.filter(x=>Number(x.id)!==Number(m.id)&&ids.includes(Number(x.mandante_id))&&ids.includes(Number(x.visitante_id))).sort((a,b)=>String(b.data_jogo||"").localeCompare(String(a.data_jogo||""))).slice(0,12);return list.length?list.map(x=>'<div class="recent-row"><span>'+esc(fmtDate(x.data_jogo))+'</span><b>'+esc(team(x.mandante_id)?.nome||"—")+' '+esc(x.gols_mandante??"–")+' × '+esc(x.gols_visitante??"–")+' '+esc(team(x.visitante_id)?.nome||"—")+'</b></div>').join(""):empty("Não há confrontos anteriores registrados.");}
@@ -151,4 +186,19 @@ $("#theme-toggle").addEventListener("click",()=>{document.documentElement.classL
 if(localStorage.getItem("ca-theme")==="light")document.documentElement.classList.add("light");
 document.addEventListener("click",e=>{if(!e.target.closest("#site-menu")&&!e.target.closest("#menu-toggle"))$("#site-menu").classList.remove("open");});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#modal-root").innerHTML="";});
+let siteRefreshTimer=null;
+function scheduleSiteRefresh(){
+ if(siteRefreshTimer)return;
+ siteRefreshTimer=setTimeout(()=>{siteRefreshTimer=null;if(document.visibilityState==="visible")boot();},900);
+}
+try{
+ const channel=db.channel("circuito-amador-site-public-sync");
+ ["partidas","eventos_partidas","estatisticas_jogadores","elencos_campeonatos","titulos_equipes","notas_participantes_confirmados","escalacoes_partidas","estatisticas_avancadas_partidas"].forEach(table=>{
+  channel.on("postgres_changes",{event:"*",schema:"public",table},scheduleSiteRefresh);
+ });
+ channel.subscribe();
+}catch(e){console.warn("Sincronização em tempo real indisponível:",e);}
+setInterval(()=>{if(document.visibilityState==="visible")boot();},60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")boot();});
+
 boot();
